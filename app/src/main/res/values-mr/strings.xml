@@ -288,6 +288,13 @@
     <string name="option_share_json">JSON म्हणून शेअर करा</string>
     <string name="desc_sort_grocery">किराणा यादी क्रमवारी लावा</string>
     <string name="sort_grocery_default">डीफॉल्ट क्रम</string>
+    <string name="sort_grocery_category">श्रेणीनुसार</string>
+    <string name="grocery_category_produce">फळे आणि भाज्या</string>
+    <string name="grocery_category_dairy">दूध आणि दुग्धजन्य पदार्थ</string>
+    <string name="grocery_category_spices">मसाले</string>
+    <string name="grocery_category_grains">धान्ये आणि कडधान्ये</string>
+    <string name="grocery_category_general">इतर</string>
+    <string name="grocery_category_purchased">खरेदी केलेले · %1$s</string>
 
     <!-- Meal Planner & Widget -->
     <string name="meal_planner_header">साप्ताहिक भोजन नियोजक</string>

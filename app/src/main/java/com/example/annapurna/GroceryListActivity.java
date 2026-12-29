@@ -52,12 +52,14 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 
 public class GroceryListActivity extends BaseActivity {
 
     static final int SORT_DEFAULT = GroceryGroupingHelper.SORT_DEFAULT;
     static final int SORT_AZ = GroceryGroupingHelper.SORT_AZ;
+    static final int SORT_CATEGORY = GroceryGroupingHelper.SORT_CATEGORY;
     private static final String MIME_TEXT_PLAIN = "text/plain";
     private static final String STATE_SORT_MODE = "state_sort_mode";
 
@@ -80,8 +82,11 @@ public class GroceryListActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (savedInstanceState != null) {
-            currentSortMode = savedInstanceState.getInt(STATE_SORT_MODE, SORT_DEFAULT);
+        int savedSort = getPreferences(MODE_PRIVATE).getInt(STATE_SORT_MODE, SORT_DEFAULT);
+        currentSortMode = savedInstanceState == null ? savedSort
+                : savedInstanceState.getInt(STATE_SORT_MODE, savedSort);
+        if (currentSortMode != SORT_AZ && currentSortMode != SORT_CATEGORY) {
+            currentSortMode = SORT_DEFAULT;
         }
         binding = ActivityGroceryListBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -129,9 +134,9 @@ public class GroceryListActivity extends BaseActivity {
             public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
                 int pos = viewHolder.getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) {
-                    List<GroceryItemEntity> items = groceryAdapter.getCurrentList();
+                    List<GroceryGroupingHelper.Row> items = groceryAdapter.getCurrentList();
                     if (pos < items.size()) {
-                        deleteGroceryItemWithUndo(items.get(pos));
+                        deleteGroceryItemWithUndo(items.get(pos).item);
                     }
                 }
             }
@@ -209,6 +214,7 @@ public class GroceryListActivity extends BaseActivity {
         Menu menu = popup.getMenu();
         menu.add(0, SORT_DEFAULT, 0, R.string.sort_grocery_default);
         menu.add(0, SORT_AZ, 1, R.string.sort_az);
+        menu.add(0, SORT_CATEGORY, 2, R.string.sort_grocery_category);
         menu.setGroupCheckable(0, true, true);
         MenuItem selectedItem = menu.findItem(currentSortMode);
         if (selectedItem == null) {
@@ -219,6 +225,7 @@ public class GroceryListActivity extends BaseActivity {
         }
         popup.setOnMenuItemClickListener(item -> {
             currentSortMode = item.getItemId();
+            getPreferences(MODE_PRIVATE).edit().putInt(STATE_SORT_MODE, currentSortMode).apply();
             item.setChecked(true);
             updateSortDescription();
             applySortAndSubmitList();
@@ -230,6 +237,7 @@ public class GroceryListActivity extends BaseActivity {
     }
 
     private int sortLabelRes(int sortMode) {
+        if (sortMode == SORT_CATEGORY) return R.string.sort_grocery_category;
         return sortMode == SORT_AZ ? R.string.sort_az : R.string.sort_grocery_default;
     }
 
@@ -239,7 +247,7 @@ public class GroceryListActivity extends BaseActivity {
     }
 
     private void applySortAndSubmitList() {
-        groceryAdapter.submitList(sortGroceryItems(currentGroceryItems, currentSortMode));
+        groceryAdapter.submitList(GroceryGroupingHelper.displayRows(currentGroceryItems, currentSortMode));
     }
 
     static List<GroceryItemEntity> sortGroceryItems(List<GroceryItemEntity> items, int sortMode) {
@@ -909,23 +917,26 @@ public class GroceryListActivity extends BaseActivity {
         }
     }
 
-    private static class GroceryAdapter extends ListAdapter<GroceryItemEntity, GroceryAdapter.ViewHolder> {
+    private static class GroceryAdapter extends ListAdapter<GroceryGroupingHelper.Row, GroceryAdapter.ViewHolder> {
 
         interface OnGroceryItemClickListener {
             void onItemCheckChanged(GroceryItemEntity item, boolean isChecked);
             void onItemDeleted(GroceryItemEntity item);
         }
 
-        private static final DiffUtil.ItemCallback<GroceryItemEntity> DIFF_CALLBACK =
-                new DiffUtil.ItemCallback<GroceryItemEntity>() {
+        private static final DiffUtil.ItemCallback<GroceryGroupingHelper.Row> DIFF_CALLBACK =
+                new DiffUtil.ItemCallback<GroceryGroupingHelper.Row>() {
                     @Override
-                    public boolean areItemsTheSame(@NonNull GroceryItemEntity oldItem, @NonNull GroceryItemEntity newItem) {
-                        return oldItem.getId() == newItem.getId();
+                    public boolean areItemsTheSame(@NonNull GroceryGroupingHelper.Row oldItem,
+                                                    @NonNull GroceryGroupingHelper.Row newItem) {
+                        return oldItem.item.getId() == newItem.item.getId();
                     }
 
                     @Override
-                    public boolean areContentsTheSame(@NonNull GroceryItemEntity oldItem, @NonNull GroceryItemEntity newItem) {
-                        return GroceryGroupingHelper.sameItemContents(oldItem, newItem);
+                    public boolean areContentsTheSame(@NonNull GroceryGroupingHelper.Row oldItem,
+                                                    @NonNull GroceryGroupingHelper.Row newItem) {
+                        return Objects.equals(oldItem.heading, newItem.heading)
+                                && GroceryGroupingHelper.sameItemContents(oldItem.item, newItem.item);
                     }
                 };
 
@@ -943,9 +954,27 @@ public class GroceryListActivity extends BaseActivity {
             return new ViewHolder(view);
         }
 
+        private static int categoryLabel(String category) {
+            switch (category) {
+                case "Produce": return R.string.grocery_category_produce;
+                case "Dairy": return R.string.grocery_category_dairy;
+                case "Spices": return R.string.grocery_category_spices;
+                case "Grains & Pulses": return R.string.grocery_category_grains;
+                default: return R.string.grocery_category_general;
+            }
+        }
+
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-            GroceryItemEntity item = getItem(position);
+            GroceryGroupingHelper.Row row = getItem(position);
+            GroceryItemEntity item = row.item;
+            holder.heading.setVisibility(row.heading == null ? View.GONE : View.VISIBLE);
+            if (row.heading != null) {
+                Context context = holder.itemView.getContext();
+                String label = context.getString(categoryLabel(row.heading));
+                holder.heading.setText(item.isPurchased()
+                        ? context.getString(R.string.grocery_category_purchased, label) : label);
+            }
 
             holder.tvGroceryName.setText(item.getName());
             if (item.getSource() != null && !item.getSource().isEmpty()) {
@@ -975,7 +1004,7 @@ public class GroceryListActivity extends BaseActivity {
             holder.itemView.setAlpha(item.isPurchased() ? 0.6f : 1.0f);
 
             holder.cbItem.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                item.setPurchased(isChecked);
+                // Keep the submitted row unchanged until Room emits the updated list.
                 AccessibilityUtils.setStateDescription(holder.cbItem, ctx.getString(
                         isChecked ? R.string.a11y_purchased : R.string.a11y_not_purchased));
                 applyStrikeThrough(holder.tvGroceryName, isChecked);
@@ -1002,12 +1031,15 @@ public class GroceryListActivity extends BaseActivity {
 
         static class ViewHolder extends RecyclerView.ViewHolder {
             CheckBox cbItem;
+            TextView heading;
             TextView tvGroceryName;
             TextView tvGrocerySource;
             ImageButton btnDeleteGrocery;
 
             ViewHolder(View itemView) {
                 super(itemView);
+                heading = itemView.findViewById(R.id.tvGroceryHeading);
+                AccessibilityUtils.setHeading(heading);
                 cbItem = itemView.findViewById(R.id.cbGroceryItem);
                 tvGroceryName = itemView.findViewById(R.id.tvGroceryName);
                 tvGrocerySource = itemView.findViewById(R.id.tvGrocerySource);

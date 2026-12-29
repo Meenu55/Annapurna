@@ -288,6 +288,13 @@
     <string name="option_share_json">Share as JSON</string>
     <string name="desc_sort_grocery">Sort grocery list</string>
     <string name="sort_grocery_default">Default Order</string>
+    <string name="sort_grocery_category">By category</string>
+    <string name="grocery_category_produce">Produce</string>
+    <string name="grocery_category_dairy">Dairy</string>
+    <string name="grocery_category_spices">Spices</string>
+    <string name="grocery_category_grains">Grains and pulses</string>
+    <string name="grocery_category_general">General</string>
+    <string name="grocery_category_purchased">Purchased · %1$s</string>
 
     <!-- Meal Planner & Widget -->
     <string name="meal_planner_header">Weekly Meal Planner</string>
