@@ -10,6 +10,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.os.LocaleList;
 import android.os.SystemClock;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -45,13 +46,30 @@ public class PantryCaptureTest {
         }
     }
 
+    // Only respond to the emulator launcher's ANR. Leave any app ANR visible.
+    private boolean waitForQuickstep() {
+        AccessibilityNodeInfo root = ui.getRootInActiveWindow();
+        if (root == null || !"android".contentEquals(String.valueOf(root.getPackageName()))
+                || root.findAccessibilityNodeInfosByText("Quickstep").isEmpty()) return false;
+        for (AccessibilityNodeInfo button : root.findAccessibilityNodeInfosByText("Wait")) {
+            if ("Wait".equals(String.valueOf(button.getText()))
+                    && button.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                System.out.println("Selected Wait on the Quickstep dialog");
+                SystemClock.sleep(1500);
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void awaitText(String label) {
-        long until = SystemClock.uptimeMillis() + 15000;
+        long until = SystemClock.uptimeMillis() + 35000;
         while (true) {
+            if (SystemClock.uptimeMillis() < until && waitForQuickstep()) continue;
             try {
                 onView(withText(label)).check(matches(isDisplayed()));
                 return;
-            } catch (androidx.test.espresso.NoMatchingViewException | AssertionError e) {
+            } catch (RuntimeException | AssertionError e) {
                 if (SystemClock.uptimeMillis() >= until) throw e;
                 SystemClock.sleep(250);
             }
@@ -59,6 +77,7 @@ public class PantryCaptureTest {
     }
 
     @Test public void capturePantry() throws Exception {
+        waitForQuickstep();
         String lang = InstrumentationRegistry.getArguments().getString("pantryLang", "en");
         app.getSystemService(LocaleManager.class).setApplicationLocales(LocaleList.forLanguageTags(lang));
         SystemClock.sleep(900);
@@ -72,6 +91,8 @@ public class PantryCaptureTest {
             });
             Context context = activity.get();
             assertEquals(lang, context.getResources().getConfiguration().getLocales().get(0).getLanguage());
+            inst.waitForIdleSync();
+            SystemClock.sleep(800);
             String edit = context.getString(R.string.pantry_stock_edit);
             awaitText(edit);
             capture("00-before");

@@ -3,8 +3,13 @@ set -euo pipefail
 pkg=io.github.shashanks1011.annapurna.debug
 mkdir -p pantry-output
 adb wait-for-device
+adb shell svc power stayon true
+adb shell locksettings set-disabled true || true
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
+adb shell input keyevent KEYCODE_HOME
+# Let Quickstep finish its first launch before installing and starting tests.
+sleep 20
 adb shell settings put secure show_ime_with_hard_keyboard 0
 adb shell settings put global heads_up_notifications_enabled 0
 adb install -r -t app/build/outputs/apk/debug/*.apk
