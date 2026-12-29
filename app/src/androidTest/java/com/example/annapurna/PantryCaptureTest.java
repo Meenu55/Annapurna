@@ -76,7 +76,7 @@ public class PantryCaptureTest {
             awaitText(edit);
             capture("00-before");
             onView(withText(edit)).perform(click());
-            onView(withText("2 kg")).perform(replaceText("0.5 kg"), closeSoftKeyboard());
+            onView(withHint(context.getString(R.string.pantry_stock_quantity))).perform(replaceText("0.5 kg"), closeSoftKeyboard());
             onView(withHint(context.getString(R.string.pantry_stock_threshold)))
                     .perform(replaceText("1"), closeSoftKeyboard());
             capture("01-editor");
