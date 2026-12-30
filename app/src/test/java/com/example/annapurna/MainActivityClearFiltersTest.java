@@ -6,6 +6,7 @@ package com.example.annapurna;
 import android.app.Application;
 import android.os.Looper;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -141,5 +142,40 @@ public class MainActivityClearFiltersTest {
             assertEquals(1, rvRecipes.getAdapter().getItemCount());
         }
     }
-}
 
+    @Test
+    public void clearSearch_afterImeSearch_refocusesAndKeepsCategory() throws InterruptedException {
+        runOffMainThread(() -> {
+            db.recipeDao().insertRecipe(new RecipeEntity("Poha", "Dadi", "Breakfast", ""));
+            db.recipeDao().insertRecipe(new RecipeEntity("Dal", "Dadi", "Main Course", ""));
+        });
+
+        try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)) {
+            MainActivity activity = controller.setup().get();
+            RecyclerView recipes = activity.findViewById(R.id.rvRecipes);
+            EditText search = activity.findViewById(R.id.etSearch);
+            View clear = activity.findViewById(R.id.btnClearSearch);
+            ChipGroup categories = activity.findViewById(R.id.chipGroupCategories);
+            awaitCondition(() -> recipes.getAdapter() != null && recipes.getAdapter().getItemCount() == 2,
+                    "Expected both recipes to load");
+
+            categories.check(R.id.chipBreakfast);
+            search.requestFocus();
+            search.setText("missing");
+            search.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+            assertEquals(View.VISIBLE, clear.getVisibility());
+            assertEquals(View.GONE, recipes.getVisibility());
+
+            clear.performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+            assertTrue(search.hasFocus());
+            assertEquals("", search.getText().toString());
+            assertEquals(View.GONE, clear.getVisibility());
+            assertEquals(R.id.chipBreakfast, categories.getCheckedChipId());
+            assertEquals(View.VISIBLE, recipes.getVisibility());
+            awaitCondition(() -> recipes.getAdapter().getItemCount() == 1,
+                    "Only the breakfast recipe should return");
+        }
+    }
+}

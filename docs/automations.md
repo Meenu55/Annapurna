@@ -36,7 +36,7 @@ This document summarizes all automated auditing, quality verification, and relea
 | `scripts/test_import_parsers.py` | Audits `WebRecipeParserUtil` and `LinkParserUtil` across 5 video import platforms and Schema.org JSON-LD parsing. |
 | `scripts/check_dependency_updates.py` | Audits `gradle/libs.versions.toml` catalog and Gradle dependency declarations. |
 | `scripts/generate_sample_recipe_vault.py` | Generates synthetic test recipe vaults (50+ recipes) for Room DAO performance benchmarking. |
-| `scripts/run_fastlane_screengrab.py` | Audits Fastlane Screengrab configuration and screenshot output directories. |
+| `scripts/run_fastlane_screengrab.py` | Audits Fastlane Screengrab configuration and screenshot output directories. See the [release screenshot checklist](fastlane-screenshot-checklist.md). |
 | `scripts/check_markdown_links.py` | Audits relative Markdown links across all documentation files for broken references. |
 | `scripts/verify_dependency_lockfile.py` | Audits Version Catalog toml structure and dependency locking. |
 | `scripts/audit_proguard_keep_rules.py` | Audits ProGuard keep rules for Room, Gson, and Media3 ExoPlayer. |

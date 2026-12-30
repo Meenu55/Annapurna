@@ -4,7 +4,9 @@
 package com.example.annapurna;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Menu;
@@ -92,6 +94,9 @@ public class MainActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        if (getResources().getConfiguration().keyboard == Configuration.KEYBOARD_QWERTY) {
+            binding.etSearch.setHint(R.string.search_recipes_shortcut);
+        }
         handleShortcutIntent(getIntent());
         registerDynamicTonightDinnerShortcut();
         if (savedInstanceState == null) {
@@ -125,6 +130,17 @@ public class MainActivity extends BaseActivity {
                 launchRecipeDetail(selectedRecipeId);
             }
         });
+        binding.btnDetailPaneCook.setOnClickListener(v -> {
+            if (selectedRecipeId > 0) {
+                Intent cookIntent = new Intent(MainActivity.this, RecipeDetailActivity.class);
+                cookIntent.putExtra(RecipeDetailActivity.EXTRA_RECIPE_ID, selectedRecipeId);
+                recipeDetailLauncher.launch(cookIntent,
+                        androidx.core.app.ActivityOptionsCompat.makeCustomAnimation(
+                                this, R.anim.fade_scale_in, R.anim.fade_scale_out));
+            }
+        });
+        UiPolishHelper.applyHorizontalFadeEdge(binding.scrollCategoryChips);
+        UiPolishHelper.applyHorizontalFadeEdge(binding.scrollLabelChips);
 
         binding.rvRecipes.setLayoutManager(
                 new GridLayoutManager(this, AdaptiveLayout.recipeGridColumns(windowWidthDp)));
@@ -146,12 +162,26 @@ public class MainActivity extends BaseActivity {
                 }
             }
         });
+        boolean compactPref = getSharedPreferences("annapurna_ui_prefs", MODE_PRIVATE)
+                .getBoolean("compact_recipe_list", false);
+        recipeAdapter.setCompactMode(compactPref);
+        binding.btnDensityToggle.setAlpha(compactPref ? 1.0f : 0.7f);
+        binding.btnDensityToggle.setOnClickListener(v -> {
+            boolean nextCompact = !recipeAdapter.isCompactMode();
+            recipeAdapter.setCompactMode(nextCompact);
+            getSharedPreferences("annapurna_ui_prefs", MODE_PRIVATE)
+                    .edit().putBoolean("compact_recipe_list", nextCompact).apply();
+            binding.btnDensityToggle.setAlpha(nextCompact ? 1.0f : 0.7f);
+            UiPolishHelper.performGentleHaptic(v);
+        });
+        binding.txtActiveFilterBadge.setOnClickListener(v -> clearSearchAndFilters());
         binding.rvRecipes.setAdapter(recipeAdapter);
         AccessibilityUtils.setHeading(binding.txtGreetingHeader);
         AccessibilityUtils.setHeading(binding.txtEmptyTitle);
         updateThemeToggleDescription();
         updateSortDescription();
 
+        final boolean[] headerCollapsed = {false};
         binding.rvRecipes.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -160,7 +190,20 @@ public class MainActivity extends BaseActivity {
                 } else if (dy < -8 && !binding.fabAddRecipe.isExtended()) {
                     binding.fabAddRecipe.extend();
                 }
+                boolean nextCollapsed = UiPolishHelper.shouldCollapseHeader(dy, headerCollapsed[0]);
+                if (nextCollapsed != headerCollapsed[0]) {
+                    headerCollapsed[0] = nextCollapsed;
+                    binding.greetingContainer.animate()
+                            .alpha(nextCollapsed ? 0.65f : 1.0f)
+                            .setDuration(150)
+                            .start();
+                }
             }
+        });
+        binding.fabAddRecipe.setOnLongClickListener(v -> {
+            binding.rvRecipes.smoothScrollToPosition(0);
+            UiPolishHelper.performGentleHaptic(v);
+            return true;
         });
 
         // Observe LiveData from Room via ViewModel
@@ -189,7 +232,20 @@ public class MainActivity extends BaseActivity {
             filterRecipes(currentSearchQuery());
         });
 
-        binding.btnClearSearch.setOnClickListener(v -> binding.etSearch.setText(""));
+        binding.btnClearSearch.setOnClickListener(v -> {
+            binding.etSearch.setText("");
+            // The keyboard's Search action dismisses the IME and clears focus.
+            binding.etSearch.requestFocus();
+            InputMethodManager imm = getSystemService(InputMethodManager.class);
+            if (imm != null) {
+                imm.showSoftInput(binding.etSearch, 0);
+            }
+        });
+        binding.btnClearRecentSearches.setOnClickListener(v -> {
+            RecentSearchStore.clear(this);
+            refreshRecentSearchChips();
+        });
+        refreshRecentSearchChips();
         binding.btnSurpriseMe.setOnClickListener(v -> openRandomRecipe());
         binding.btnSortRecipes.setOnClickListener(this::showSortMenu);
 
@@ -273,6 +329,7 @@ public class MainActivity extends BaseActivity {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 binding.btnClearSearch.setVisibility(s.length() > 0 ? View.VISIBLE : View.GONE);
+                refreshRecentSearchChips();
                 if (!suppressFilterUpdates) {
                     filterRecipes(s.toString());
                 }
@@ -285,6 +342,8 @@ public class MainActivity extends BaseActivity {
 
         binding.etSearch.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                RecentSearchStore.add(this, currentSearchQuery());
+                refreshRecentSearchChips();
                 InputMethodManager imm = getSystemService(InputMethodManager.class);
                 if (imm != null) {
                     imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
@@ -294,6 +353,26 @@ public class MainActivity extends BaseActivity {
             }
             return false;
         });
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_K
+                && (event.hasModifiers(KeyEvent.META_CTRL_ON)
+                || event.hasModifiers(KeyEvent.META_META_ON))) {
+            focusSearch();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    private void focusSearch() {
+        binding.etSearch.requestFocus();
+        binding.etSearch.setSelection(binding.etSearch.length());
+        InputMethodManager imm = getSystemService(InputMethodManager.class);
+        if (imm != null) {
+            imm.showSoftInput(binding.etSearch, InputMethodManager.SHOW_IMPLICIT);
+        }
     }
 
     @Override
@@ -399,7 +478,9 @@ public class MainActivity extends BaseActivity {
     private void launchRecipeDetail(int recipeId) {
         Intent intent = new Intent(MainActivity.this, RecipeDetailActivity.class);
         intent.putExtra(RecipeDetailActivity.EXTRA_RECIPE_ID, recipeId);
-        recipeDetailLauncher.launch(intent);
+        recipeDetailLauncher.launch(intent,
+                androidx.core.app.ActivityOptionsCompat.makeCustomAnimation(
+                        this, R.anim.fade_scale_in, R.anim.fade_scale_out));
     }
 
     /** Rebinds the detail pane after a resize or a recipe list update. */
@@ -416,10 +497,11 @@ public class MainActivity extends BaseActivity {
         binding.cardDetailPaneThumb.setVisibility(View.GONE);
         Glide.with(this).clear(binding.imgDetailPaneThumb);
         binding.txtDetailPaneCategory.setVisibility(View.GONE);
-        binding.txtDetailPaneName.setText(R.string.detail_pane_placeholder);
-        binding.txtDetailPaneMeta.setText("");
+        binding.txtDetailPaneName.setText(R.string.home_detail_pane_empty_title);
+        binding.txtDetailPaneMeta.setText(R.string.home_detail_pane_empty_subtitle);
         binding.tvDetailPaneIngredientsLabel.setVisibility(View.GONE);
         binding.txtDetailPaneIngredients.setText("");
+        binding.btnDetailPaneCook.setVisibility(View.GONE);
         binding.btnOpenFullRecipe.setVisibility(View.GONE);
     }
 
@@ -429,12 +511,20 @@ public class MainActivity extends BaseActivity {
         boolean isLocalVideo = videoPath != null && !videoPath.trim().isEmpty()
                 && LinkParserUtil.SOURCE_LOCAL.equalsIgnoreCase(recipe.getVideoSource())
                 && !videoPath.startsWith("http");
+        binding.imgDetailPaneThumb.setContentDescription(
+                getString(R.string.desc_recipe_photo_for, recipe.getName()));
         if (thumbUrl != null && !thumbUrl.trim().isEmpty()) {
             binding.cardDetailPaneThumb.setVisibility(View.VISIBLE);
-            Glide.with(this).load(thumbUrl.trim()).into(binding.imgDetailPaneThumb);
+            Glide.with(this).load(thumbUrl.trim())
+                    .placeholder(RecipeImagePlaceholder.create(binding.imgDetailPaneThumb))
+                    .error(RecipeImagePlaceholder.create(binding.imgDetailPaneThumb))
+                    .into(binding.imgDetailPaneThumb);
         } else if (isLocalVideo) {
             binding.cardDetailPaneThumb.setVisibility(View.VISIBLE);
-            Glide.with(this).load(android.net.Uri.parse(videoPath)).into(binding.imgDetailPaneThumb);
+            Glide.with(this).load(android.net.Uri.parse(videoPath))
+                    .placeholder(RecipeImagePlaceholder.create(binding.imgDetailPaneThumb))
+                    .error(RecipeImagePlaceholder.create(binding.imgDetailPaneThumb))
+                    .into(binding.imgDetailPaneThumb);
         } else {
             binding.cardDetailPaneThumb.setVisibility(View.GONE);
             Glide.with(this).clear(binding.imgDetailPaneThumb);
@@ -471,6 +561,7 @@ public class MainActivity extends BaseActivity {
                 ingredients != null && !ingredients.trim().isEmpty()
                         ? ingredients.trim()
                         : getString(R.string.empty_ingredients_placeholder));
+        binding.btnDetailPaneCook.setVisibility(View.VISIBLE);
         binding.btnOpenFullRecipe.setVisibility(View.VISIBLE);
     }
 
@@ -513,7 +604,8 @@ public class MainActivity extends BaseActivity {
 
     private void showOfflineQueueBadgeIfPending() {
         int pendingCount = ImportQueueStore.pendingCount(this);
-        if (pendingCount <= 0) return;
+        if (pendingCount <= 0)
+            return;
         String msg = getResources().getQuantityString(
                 R.plurals.queue_pending_banner_plurals, pendingCount, pendingCount);
         com.google.android.material.snackbar.Snackbar
@@ -629,6 +721,28 @@ public class MainActivity extends BaseActivity {
         return binding.etSearch.getText() != null ? binding.etSearch.getText().toString() : "";
     }
 
+    private void refreshRecentSearchChips() {
+        List<String> history = RecentSearchStore.load(this);
+        boolean shouldShow = currentSearchQuery().trim().isEmpty() && !history.isEmpty();
+        binding.layoutRecentSearches.setVisibility(shouldShow ? View.VISIBLE : View.GONE);
+        binding.chipGroupRecentSearches.removeAllViews();
+        if (!shouldShow) {
+            return;
+        }
+        float cornerRadius = 12f * getResources().getDisplayMetrics().density;
+        for (String query : history) {
+            Chip chip = new Chip(this);
+            chip.setId(View.generateViewId());
+            chip.setText(query);
+            chip.setChipCornerRadius(cornerRadius);
+            chip.setOnClickListener(v -> {
+                binding.etSearch.setText(query);
+                binding.etSearch.setSelection(query.length());
+            });
+            binding.chipGroupRecentSearches.addView(chip);
+        }
+    }
+
     private void rebuildLabelChips() {
         binding.chipGroupLabels.removeAllViews();
 
@@ -666,7 +780,8 @@ public class MainActivity extends BaseActivity {
     private void showManageLabelsDialog() {
         List<String> items = new ArrayList<>();
         items.add(getString(R.string.action_add_label));
-        for (RecipeLabelEntity label : allLabels) items.add(label.getName());
+        for (RecipeLabelEntity label : allLabels)
+            items.add(label.getName());
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.action_manage_labels)
                 .setItems(items.toArray(new CharSequence[0]), (dialog, which) -> {
@@ -682,7 +797,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void showLabelActionsDialog(RecipeLabelEntity label) {
-        CharSequence[] actions = {getString(R.string.action_rename), getString(R.string.action_delete)};
+        CharSequence[] actions = { getString(R.string.action_rename), getString(R.string.action_delete) };
         new MaterialAlertDialogBuilder(this)
                 .setTitle(label.getName())
                 .setItems(actions, (dialog, which) -> {
@@ -703,7 +818,9 @@ public class MainActivity extends BaseActivity {
                 .show();
     }
 
-    private interface LabelNameCallback { void onName(String name); }
+    private interface LabelNameCallback {
+        void onName(String name);
+    }
 
     private void showLabelNameDialog(@StringRes int titleRes, String initial, LabelNameCallback callback) {
         EditText input = new EditText(this);
@@ -751,7 +868,8 @@ public class MainActivity extends BaseActivity {
         updateCategoryChipLabel(binding.chipFavorites, RecipeFilterHelper.CATEGORY_FAVORITES, R.string.cat_favorites);
         updateCategoryChipLabel(binding.chipQuick, RecipeFilterHelper.CATEGORY_QUICK, R.string.cat_quick);
         updateCategoryChipLabel(binding.chipBreakfast, RecipeFilterHelper.CATEGORY_BREAKFAST, R.string.cat_breakfast);
-        updateCategoryChipLabel(binding.chipMainCourse, RecipeFilterHelper.CATEGORY_MAIN_COURSE, R.string.cat_main_course);
+        updateCategoryChipLabel(binding.chipMainCourse, RecipeFilterHelper.CATEGORY_MAIN_COURSE,
+                R.string.cat_main_course);
         updateCategoryChipLabel(binding.chipSweets, RecipeFilterHelper.CATEGORY_SWEETS, R.string.cat_sweets);
         updateCategoryChipLabel(binding.chipSnacks, RecipeFilterHelper.CATEGORY_SNACKS, R.string.cat_snacks);
         updateCategoryChipLabel(binding.chipBeverages, RecipeFilterHelper.CATEGORY_BEVERAGES, R.string.cat_beverages);
@@ -813,8 +931,8 @@ public class MainActivity extends BaseActivity {
             new MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.dialog_backup_reminder_title)
                     .setMessage(R.string.dialog_backup_reminder_message)
-                    .setPositiveButton(R.string.action_backup_now, (dialog, which) ->
-                            startActivity(new Intent(MainActivity.this, SettingsActivity.class)))
+                    .setPositiveButton(R.string.action_backup_now,
+                            (dialog, which) -> startActivity(new Intent(MainActivity.this, SettingsActivity.class)))
                     .setNegativeButton(R.string.action_backup_reminder_later, null)
                     .show();
         } else {
@@ -837,7 +955,28 @@ public class MainActivity extends BaseActivity {
         }
     }
 
+    private void updateActiveFilterBadge() {
+        int activeFilters = 0;
+        if (selectedCategory != null && !RecipeFilterHelper.CATEGORY_ALL.equalsIgnoreCase(selectedCategory)) {
+            activeFilters++;
+        }
+        if (selectedLabelId > 0) {
+            activeFilters++;
+        }
+        String query = binding.etSearch.getText() != null ? binding.etSearch.getText().toString().trim() : "";
+        if (!query.isEmpty()) {
+            activeFilters++;
+        }
+        if (activeFilters > 0) {
+            binding.txtActiveFilterBadge.setText(UiPolishHelper.formatActiveFilterBadge(this, activeFilters));
+            binding.txtActiveFilterBadge.setVisibility(View.VISIBLE);
+        } else {
+            binding.txtActiveFilterBadge.setVisibility(View.GONE);
+        }
+    }
+
     private void updateRecipeListVisibility(List<RecipeEntity> recipes) {
+        updateActiveFilterBadge();
         if (recipes == null || recipes.isEmpty()) {
             binding.rvRecipes.setVisibility(View.GONE);
             binding.layoutEmptyState.setVisibility(View.VISIBLE);

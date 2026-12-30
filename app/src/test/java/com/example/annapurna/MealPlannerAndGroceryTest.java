@@ -5,11 +5,41 @@ package com.example.annapurna;
 
 import org.junit.Test;
 
+import java.util.Arrays;
+import java.util.Collections;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class MealPlannerAndGroceryTest {
+
+    @Test
+    public void groceryCsvIncludesPurchasedItemsAndEscapesSpecialCharacters() {
+        GroceryItemEntity milk = new GroceryItemEntity("Milk 500ml", "Manual");
+        milk.setPurchased(true);
+        GroceryItemEntity rice = new GroceryItemEntity("2 kg Rice", "Dinner");
+        GroceryItemEntity other = new GroceryItemEntity("आम, \"ripe\"\nfruit", "Manual");
+
+        assertEquals("Item Name,Quantity,Category,Purchased\r\n"
+                        + "\"Milk\",\"500ml\",\"Dairy\",true\r\n"
+                        + "\"Rice\",\"2 kg\",\"Grains & Pulses\",false\r\n"
+                        + "\"आम, \"\"ripe\"\"\nfruit\",\"\",\"General\",false\r\n",
+                CookingCraftAndPantryUtil.toGroceryCsv(Arrays.asList(milk, rice, other)));
+    }
+
+    @Test
+    public void groceryCsvEmptyListHasOnlyTheHeader() {
+        assertEquals("Item Name,Quantity,Category,Purchased\r\n",
+                CookingCraftAndPantryUtil.toGroceryCsv(Collections.emptyList()));
+    }
+
+    @Test
+    public void groceryCsvTreatsFormulaLikeNamesAsText() {
+        GroceryItemEntity item = new GroceryItemEntity("=1+1", "Manual");
+        assertTrue(CookingCraftAndPantryUtil.toGroceryCsv(Collections.singletonList(item))
+                .contains("\"'=1+1\",\"\",\"General\",false"));
+    }
 
     @Test
     public void testGroceryItemEntityCreation() {

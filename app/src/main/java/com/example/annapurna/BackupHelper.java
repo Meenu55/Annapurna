@@ -5,6 +5,8 @@ package com.example.annapurna;
 
 import android.content.Context;
 import android.net.Uri;
+import android.util.JsonReader;
+import android.util.JsonToken;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -21,6 +23,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,6 +35,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
@@ -61,6 +65,11 @@ public class BackupHelper {
         public final List<GroceryItemEntity> groceryItems = new ArrayList<>();
         public final List<PantryItemEntity> pantryItems = new ArrayList<>();
         public final List<RecipeLabelEntity> labels = new ArrayList<>();
+
+        boolean isEmpty() {
+            return recipes.isEmpty() && mealPlans.isEmpty() && groceryItems.isEmpty()
+                    && pantryItems.isEmpty() && labels.isEmpty();
+        }
     }
 
     public static boolean exportRecipesToJson(Context context, Uri destinationUri, List<RecipeEntity> recipes) {
@@ -309,14 +318,38 @@ public class BackupHelper {
             if (n == 2 && magic[0] == 'P' && magic[1] == 'K') {
                 File targetPhotosDir = new File(context.getFilesDir(), MediaStorageCleanupUtil.DIR_RECIPE_PHOTOS);
                 File targetVideosDir = new File(context.getFilesDir(), MediaStorageCleanupUtil.DIR_RECIPE_VIDEOS);
-                return readBackupZipFromStream(bis, targetPhotosDir, targetVideosDir);
+                return importZip(bis, context.getCacheDir(), targetPhotosDir, targetVideosDir);
             }
 
             return parseBackupBundleFromJsonString(readPlainJsonBounded(bis));
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (IOException | JSONException | RuntimeException e) {
+            // Settings shows the localized failure dialog for an empty result.
+            return new BackupBundle();
         }
-        return new BackupBundle();
+    }
+
+    // ZipInputStream can return valid local entries even when the archive was
+    // cut short. Check the central directory before extracting any media.
+    static BackupBundle importZip(InputStream input, File cache, File photos, File videos)
+            throws IOException {
+        File archive = File.createTempFile("restore-", ".zip", cache);
+        try {
+            // Allow header overhead even for stored (uncompressed) media.
+            if (!writeStreamBounded(input, archive, MAX_ZIP_TOTAL_UNCOMPRESSED_BYTES + MAX_ZIP_JSON_BYTES)) {
+                throw new IOException("Empty or oversized backup archive");
+            }
+            try (ZipFile zip = new ZipFile(archive)) {
+                if (zip.size() > MAX_ZIP_ENTRIES || zip.getEntry(ZIP_BACKUP_JSON_ENTRY) == null) {
+                    throw new ZipException("Invalid backup directory");
+                }
+            }
+            try (InputStream stream = new BufferedInputStream(new FileInputStream(archive))) {
+                return readBackupZipFromStream(stream, photos, videos);
+            }
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            archive.delete();
+        }
     }
 
     public static BackupBundle readBackupZipFromStream(InputStream inputStream, File targetPhotosDir) {
@@ -392,6 +425,7 @@ public class BackupHelper {
                 }
                 if (!entry.isDirectory()) {
                     if (ZIP_BACKUP_JSON_ENTRY.equals(entryName)) {
+                        if (jsonContent != null) throw new ZipException("Duplicate backup.json");
                         jsonContent = readUtf8Bounded(entryStream);
                     } else if (entryName.startsWith(ZIP_PHOTOS_DIR_PREFIX) && canonicalPhotosRoot != null) {
                         extractBoundedMediaEntry(entryStream, entryName, ZIP_PHOTOS_DIR_PREFIX,
@@ -417,6 +451,10 @@ public class BackupHelper {
             }
 
             BackupBundle bundle = parseBackupBundleFromJsonString(jsonContent);
+            if (bundle.isEmpty()) {
+                deleteExtractedFiles(extractedFiles);
+                return bundle;
+            }
             for (RecipeEntity recipe : bundle.recipes) {
                 String thumb = recipe.getThumbnailUrl();
                 if (thumb != null) {
@@ -439,7 +477,6 @@ public class BackupHelper {
             // A rejected backup (entry/size/ratio limit, corrupt archive)
             // must not leave partially extracted media behind.
             deleteExtractedFiles(extractedFiles);
-            e.printStackTrace();
             return new BackupBundle();
         }
     }
@@ -535,7 +572,7 @@ public class BackupHelper {
     // Plain (non-zip) JSON backups get the same size cap as the zip
     // backup.json entry instead of being read into memory unbounded.
     static String readPlainJsonBounded(InputStream in) throws IOException {
-        BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+        BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8.newDecoder()));
         StringBuilder sb = new StringBuilder();
         char[] buffer = new char[8192];
         long totalChars = 0L;
@@ -574,6 +611,7 @@ public class BackupHelper {
         String uniqueName = "restored_" + System.currentTimeMillis() + "_" + relativeName;
         File outFile = new File(targetDir, uniqueName);
         if (outFile.getCanonicalPath().startsWith(canonicalRoot)) {
+            if (!outFile.createNewFile()) throw new IOException("Restore filename already in use");
             // Track before writing so a partially written file is also
             // removed if the archive is rejected partway through.
             extractedFiles.add(outFile);
@@ -651,7 +689,7 @@ public class BackupHelper {
             }
             out.write(buf, 0, read);
         }
-        return out.toString(StandardCharsets.UTF_8.name());
+        return StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(out.toByteArray())).toString();
     }
 
     private static boolean writeStreamBounded(InputStream in, File destFile, long maxBytes) throws IOException {
@@ -824,6 +862,30 @@ public class BackupHelper {
         return parseBackupBundleFromJsonString(rawJson).recipes;
     }
 
+    // Android org.json accepts unquoted keys and trailing content. Require
+    // one complete JSON document before decoding the backup.
+    private static void checkJsonDocument(String json) throws JSONException {
+        try (JsonReader reader = new JsonReader(new StringReader(json))) {
+            reader.skipValue();
+            if (reader.peek() != JsonToken.END_DOCUMENT) {
+                throw new JSONException("Unexpected content after backup");
+            }
+        } catch (IOException | IllegalStateException e) {
+            throw new JSONException("Malformed backup JSON");
+        }
+    }
+
+    private static String textField(JSONObject record, String key) throws JSONException {
+        Object value = record.opt(key);
+        if (value == null) return "";
+        if (!(value instanceof String)) throw new JSONException("Expected text for " + key);
+        return ((String) value).trim();
+    }
+
+    private static JSONArray optionalArray(JSONObject record, String key) throws JSONException {
+        return record.has(key) ? record.getJSONArray(key) : null;
+    }
+
     public static BackupBundle parseBackupBundleFromJsonString(String rawJson) throws JSONException {
         BackupBundle bundle = new BackupBundle();
         if (rawJson == null || rawJson.trim().isEmpty()) {
@@ -831,24 +893,22 @@ public class BackupHelper {
         }
 
         String trimmed = rawJson.trim();
+        checkJsonDocument(trimmed);
         JSONArray recipesArray;
         JSONObject root = null;
         if (trimmed.startsWith("[")) {
             recipesArray = new JSONArray(trimmed);
         } else {
             root = new JSONObject(trimmed);
-            recipesArray = root.optJSONArray("recipes");
-            if (recipesArray == null) {
-                recipesArray = new JSONArray();
-            }
+            recipesArray = root.getJSONArray("recipes");
         }
 
         for (int i = 0; i < recipesArray.length(); i++) {
             JSONObject obj = recipesArray.getJSONObject(i);
-            String name = obj.optString("name", "").trim();
-            String chef = obj.optString("chef", "").trim();
+            String name = textField(obj, "name");
+            String chef = textField(obj, "chef");
             if (chef.isEmpty()) {
-                chef = obj.optString("chefName", "").trim();
+                chef = textField(obj, "chefName");
             }
             String category = obj.optString("category", "Main Course").trim();
             if (category.isEmpty()) {
@@ -896,49 +956,55 @@ public class BackupHelper {
                 recipe.setVideoSource(source.isEmpty() ? LinkParserUtil.detectSource(recipe.getVideoPath()) : source);
                 recipe.setThumbnailUrl(obj.optString("thumbnailUrl", ""));
                 recipe.setVideoPlaybackPosition(obj.optLong("videoPlaybackPosition", 0L));
-                recipe.setLabelNames(parseLabelNames(obj.optJSONArray("labels")));
+                recipe.setLabelNames(parseLabelNames(optionalArray(obj, "labels")));
                 bundle.recipes.add(recipe);
+            } else {
+                throw new JSONException("Missing recipe name or chef");
             }
         }
 
         if (root != null) {
-            JSONArray mealPlansArray = root.optJSONArray("mealPlans");
+            JSONArray mealPlansArray = optionalArray(root, "mealPlans");
             if (mealPlansArray != null) {
                 for (int i = 0; i < mealPlansArray.length(); i++) {
                     JSONObject obj = mealPlansArray.getJSONObject(i);
-                    String day = obj.optString("dayOfWeek", "").trim();
-                    String mealType = obj.optString("mealType", "").trim();
-                    String recipeName = obj.optString("recipeName", "").trim();
+                    String day = textField(obj, "dayOfWeek");
+                    String mealType = textField(obj, "mealType");
+                    String recipeName = textField(obj, "recipeName");
                     int recipeId = obj.optInt("recipeId", 0);
                     if (!day.isEmpty() && !mealType.isEmpty() && !recipeName.isEmpty()) {
                         bundle.mealPlans.add(new MealPlanEntity(day, mealType, recipeId, recipeName));
+                    } else {
+                        throw new JSONException("Incomplete meal plan");
                     }
                 }
             }
 
-            JSONArray groceryArray = root.optJSONArray("groceryItems");
+            JSONArray groceryArray = optionalArray(root, "groceryItems");
             if (groceryArray != null) {
                 for (int i = 0; i < groceryArray.length(); i++) {
                     JSONObject obj = groceryArray.getJSONObject(i);
-                    String name = obj.optString("name", "").trim();
+                    String name = textField(obj, "name");
                     String source = obj.optString("source", "").trim();
                     if (!name.isEmpty()) {
                         GroceryItemEntity item = new GroceryItemEntity(name, source);
                         item.setPurchased(obj.optBoolean("isPurchased", false));
                         bundle.groceryItems.add(item);
+                    } else {
+                        throw new JSONException("Missing grocery item name");
                     }
                 }
             }
 
-            for (String labelName : parseLabelNames(root.optJSONArray("labels"))) {
+            for (String labelName : parseLabelNames(optionalArray(root, "labels"))) {
                 bundle.labels.add(new RecipeLabelEntity(labelName));
             }
 
-            JSONArray pantryArray = root.optJSONArray("pantryItems");
+            JSONArray pantryArray = optionalArray(root, "pantryItems");
             if (pantryArray != null) {
                 for (int i = 0; i < pantryArray.length(); i++) {
                     JSONObject obj = pantryArray.getJSONObject(i);
-                    String name = obj.optString("name", "").trim();
+                    String name = textField(obj, "name");
                     String quantity = obj.optString("quantity", "In Stock").trim();
                     if (!name.isEmpty()) {
                         PantryItemEntity item = new PantryItemEntity(name, quantity);
@@ -948,6 +1014,8 @@ public class BackupHelper {
                             item.setExpiryDateMillis(expiryDateMillis);
                         }
                         bundle.pantryItems.add(item);
+                    } else {
+                        throw new JSONException("Missing pantry item name");
                     }
                 }
             }
@@ -957,16 +1025,16 @@ public class BackupHelper {
     }
 
     /** Accepts label entries as plain strings or {"name": "..."} objects; old backups have none. */
-    static List<String> parseLabelNames(JSONArray array) {
+    static List<String> parseLabelNames(JSONArray array) throws JSONException {
         List<String> names = new ArrayList<>();
         if (array != null) {
             for (int i = 0; i < array.length(); i++) {
                 Object item = array.opt(i);
-                if (item instanceof JSONObject) {
-                    names.add(((JSONObject) item).optString("name", ""));
-                } else if (item != null) {
-                    names.add(String.valueOf(item));
-                }
+                String name = item instanceof JSONObject
+                        ? textField((JSONObject) item, "name")
+                        : item instanceof String ? ((String) item).trim() : "";
+                if (name.isEmpty()) throw new JSONException("Missing label name");
+                names.add(name);
             }
         }
         return RecipeLabelUtil.normalizeNames(names);

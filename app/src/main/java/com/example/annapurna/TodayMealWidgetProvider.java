@@ -36,7 +36,8 @@ public class TodayMealWidgetProvider extends AppWidgetProvider {
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
         final PendingResult pendingResult = goAsync();
-        Context appContext = LanguageHelper.localizedContext(context.getApplicationContext());
+        Context rawAppContext = context.getApplicationContext();
+        Context appContext = LanguageHelper.localizedContext(rawAppContext);
 
         Runnable work = () -> {
             try {
@@ -44,7 +45,7 @@ public class TodayMealWidgetProvider extends AppWidgetProvider {
                 String queryDay = new SimpleDateFormat("EEEE", Locale.US).format(now);
                 String displayDay = new SimpleDateFormat("EEEE", LanguageHelper.effectiveLocale(appContext)).format(now);
 
-                AppDatabase db = AppDatabase.getInstance(appContext);
+                AppDatabase db = AppDatabase.getInstance(rawAppContext);
                 List<MealPlanEntity> plans = db.mealPlanDao().getMealPlansForDay(queryDay);
 
                 String noneLabel = appContext.getString(R.string.widget_none);
@@ -102,12 +103,12 @@ public class TodayMealWidgetProvider extends AppWidgetProvider {
                     appWidgetManager.updateAppWidget(appWidgetId, views);
                 }
             } finally {
-                pendingResult.finish();
+                if (pendingResult != null) pendingResult.finish();
             }
         };
 
-        if (appContext instanceof AnnapurnaApp) {
-            ((AnnapurnaApp) appContext).getDiskIOExecutor().execute(work);
+        if (rawAppContext instanceof AnnapurnaApp) {
+            ((AnnapurnaApp) rawAppContext).getDiskIOExecutor().execute(work);
         } else {
             new Thread(work).start();
         }

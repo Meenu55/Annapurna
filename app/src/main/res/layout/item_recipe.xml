@@ -133,6 +133,51 @@
                     android:textSize="12sp"
                     tools:text="35m • Medium" />
             </LinearLayout>
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupCounts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone"
+                app:chipSpacingHorizontal="6dp"
+                app:chipSpacingVertical="4dp"
+                app:singleLine="false"
+                tools:visibility="visible">
+
+                <TextView
+                    android:id="@+id/txtItemIngredientsCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill"
+                    android:backgroundTint="?attr/kitchenPrimaryContainer"
+                    android:fontFamily="sans-serif-medium"
+                    android:importantForAccessibility="no"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
+                    android:textColor="?attr/kitchenOnPrimaryContainer"
+                    android:textSize="11sp"
+                    android:visibility="gone"
+                    tools:text="5 ingredients"
+                    tools:visibility="visible" />
+
+                <TextView
+                    android:id="@+id/txtItemStepsCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill"
+                    android:backgroundTint="?attr/kitchenPrimaryContainer"
+                    android:fontFamily="sans-serif-medium"
+                    android:importantForAccessibility="no"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
+                    android:textColor="?attr/kitchenOnPrimaryContainer"
+                    android:textSize="11sp"
+                    android:visibility="gone"
+                    tools:text="4 steps"
+                    tools:visibility="visible" />
+            </com.google.android.material.chip.ChipGroup>
         </LinearLayout>
 
         <LinearLayout

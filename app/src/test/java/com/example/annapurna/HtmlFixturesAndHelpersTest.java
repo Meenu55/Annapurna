@@ -90,7 +90,7 @@ public class HtmlFixturesAndHelpersTest {
         String[] langs = {"en", "hi", "mr", "gu", "ta", "bn"};
         for (String lang : langs) {
             List<RecipeEntity> starters = SampleRecipeSeeder.createStarterRecipes(lang);
-            assertEquals("Expected 8 starters for " + lang, 8, starters.size());
+            assertEquals("Expected 58 starters for " + lang, 58, starters.size());
             assertFalse(starters.get(0).getName().trim().isEmpty());
             assertFalse(starters.get(0).getCalories().trim().isEmpty());
         }

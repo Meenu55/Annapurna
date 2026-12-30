@@ -6,12 +6,30 @@ package com.example.annapurna;
 import java.util.List;
 
 /**
- * Bridges raw OCR text copied or shared from screenshots (Instagram Reels,
- * YouTube Shorts, cookbooks, or paper supermarket bills) directly into
- * {@link WebRecipeParserUtil.ParsedWebRecipe} or {@link BillTextParserUtil.ParsedBillItem}
- * lists without bundling heavy on-device OCR models in the base APK.
+ * Bridges raw OCR text copied, scanned, or shared from screenshots, paper
+ * supermarket bills, or QR payloads directly into
+ * {@link WebRecipeParserUtil.ParsedWebRecipe} or
+ * {@link BillTextParserUtil.ParsedBillItem} lists.
  */
 public final class OcrImportHelper {
+
+    public static final class ReceiptImportResult {
+        public final ReceiptOcrEnhancerUtil.PayloadClassification payload;
+        public final ReceiptOcrEnhancerUtil.ReceiptMeta meta;
+        public final List<BillTextParserUtil.ParsedBillItem> items;
+        public final boolean weakQuality;
+
+        public ReceiptImportResult(
+                ReceiptOcrEnhancerUtil.PayloadClassification payload,
+                ReceiptOcrEnhancerUtil.ReceiptMeta meta,
+                List<BillTextParserUtil.ParsedBillItem> items,
+                boolean weakQuality) {
+            this.payload = payload;
+            this.meta = meta;
+            this.items = items;
+            this.weakQuality = weakQuality;
+        }
+    }
 
     private OcrImportHelper() {
     }
@@ -40,5 +58,17 @@ public final class OcrImportHelper {
 
     public static List<BillTextParserUtil.ParsedBillItem> toBillItems(String rawOcrBillText) {
         return BillTextParserUtil.parseBillText(rawOcrBillText);
+    }
+
+    public static ReceiptImportResult parseReceiptOrPayload(String rawInput) {
+        ReceiptOcrEnhancerUtil.PayloadClassification cls =
+                ReceiptOcrEnhancerUtil.classifyPayload(rawInput);
+        ReceiptOcrEnhancerUtil.ReceiptMeta meta =
+                ReceiptOcrEnhancerUtil.extractReceiptMeta(rawInput);
+        List<BillTextParserUtil.ParsedBillItem> items =
+                BillTextParserUtil.parseBillText(rawInput);
+        boolean weak = cls.type == ReceiptOcrEnhancerUtil.PayloadType.BILL_TEXT
+                && ReceiptOcrEnhancerUtil.isWeakOcrText(rawInput, items.size());
+        return new ReceiptImportResult(cls, meta, items, weak);
     }
 }

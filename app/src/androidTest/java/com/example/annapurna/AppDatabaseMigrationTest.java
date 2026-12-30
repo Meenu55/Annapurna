@@ -3,6 +3,7 @@
 
 package com.example.annapurna;
 
+import androidx.room.Room;
 import androidx.room.testing.MigrationTestHelper;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -244,6 +245,101 @@ public class AppDatabaseMigrationTest {
                 assertEquals(0, cursor.getInt(1));
                 assertEquals(0L, cursor.getLong(2));
             }
+        }
+    }
+
+    @Test
+    public void migrate5ToCurrentPreservesAllUserData() throws IOException {
+        String dbName = TEST_DB + "-5-current";
+        try (SupportSQLiteDatabase db = helper.createDatabase(dbName, 5)) {
+            db.execSQL("INSERT INTO recipes (id, name, chef, category, secretTip, videoPath, videoPlaybackPosition, isFavorite, ingredients, instructions, calories, prepTimeMinutes, cookTimeMinutes) "
+                    + "VALUES (7, 'Khichdi', 'Mom', 'Main Course', 'Roast the dal first', '', 42, 1, 'Rice, Dal', 'Pressure cook', '320', 10, 20)");
+            db.execSQL("INSERT INTO recipes (id, name, chef, category, videoPath, videoPlaybackPosition, isFavorite, prepTimeMinutes, cookTimeMinutes) "
+                    + "VALUES (9, 'Poha', 'Dad', 'Breakfast', '', 0, 0, 5, 10)");
+            db.execSQL("INSERT INTO pantry_items (id, name, quantity, isAvailable) "
+                    + "VALUES (3, 'Turmeric', '100g', 1)");
+            db.execSQL("INSERT INTO grocery_items (id, name, source, isPurchased, timestamp) "
+                    + "VALUES (4, 'Rice', 'Khichdi', 1, 1700000000000)");
+            db.execSQL("INSERT INTO meal_plans (id, dayOfWeek, mealType, recipeId, recipeName) "
+                    + "VALUES (5, 'Monday', 'Dinner', 7, 'Khichdi')");
+        }
+
+        // The list the app registers in getInstance(), so a new migration is covered automatically.
+        int currentVersion =
+                AppDatabase.ALL_MIGRATIONS[AppDatabase.ALL_MIGRATIONS.length - 1].endVersion;
+        try (SupportSQLiteDatabase db = helper.runMigrationsAndValidate(
+                dbName, currentVersion, true, AppDatabase.ALL_MIGRATIONS)) {
+            assertUserDataPreserved(db);
+        }
+
+        // Open the same file with the real database class and no destructive fallback. Room
+        // throws here if the list above does not reach the version declared on AppDatabase.
+        AppDatabase appDatabase = Room.databaseBuilder(
+                        InstrumentationRegistry.getInstrumentation().getTargetContext(),
+                        AppDatabase.class,
+                        dbName)
+                .addMigrations(AppDatabase.ALL_MIGRATIONS)
+                .build();
+        try {
+            SupportSQLiteDatabase db = appDatabase.getOpenHelper().getWritableDatabase();
+            assertEquals(currentVersion, db.getVersion());
+            assertUserDataPreserved(db);
+        } finally {
+            appDatabase.close();
+        }
+    }
+
+    /** Checks the rows seeded by migrate5ToCurrentPreservesAllUserData, value by value. */
+    private static void assertUserDataPreserved(SupportSQLiteDatabase db) {
+        assertEquals(2, countRows(db, "recipes"));
+        try (android.database.Cursor cursor = db.query(
+                "SELECT name, chef, category, secretTip, videoPlaybackPosition, isFavorite, ingredients, instructions, calories, prepTimeMinutes, cookTimeMinutes, servings, cookCount FROM recipes WHERE id = 7")) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals("Khichdi", cursor.getString(0));
+            assertEquals("Mom", cursor.getString(1));
+            assertEquals("Main Course", cursor.getString(2));
+            assertEquals("Roast the dal first", cursor.getString(3));
+            assertEquals(42, cursor.getInt(4));
+            assertEquals(1, cursor.getInt(5));
+            assertEquals("Rice, Dal", cursor.getString(6));
+            assertEquals("Pressure cook", cursor.getString(7));
+            assertEquals("320", cursor.getString(8));
+            assertEquals(10, cursor.getInt(9));
+            assertEquals(20, cursor.getInt(10));
+            // Columns added on the way get their defaults.
+            assertEquals(2, cursor.getInt(11));
+            assertEquals(0, cursor.getInt(12));
+        }
+
+        assertEquals(1, countRows(db, "pantry_items"));
+        try (android.database.Cursor cursor = db.query(
+                "SELECT name, quantity, isAvailable, expiryDateMillis FROM pantry_items WHERE id = 3")) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals("Turmeric", cursor.getString(0));
+            assertEquals("100g", cursor.getString(1));
+            assertEquals(1, cursor.getInt(2));
+            assertTrue(cursor.isNull(3));
+        }
+
+        assertEquals(1, countRows(db, "grocery_items"));
+        try (android.database.Cursor cursor = db.query(
+                "SELECT name, source, isPurchased, timestamp FROM grocery_items WHERE id = 4")) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals("Rice", cursor.getString(0));
+            assertEquals("Khichdi", cursor.getString(1));
+            assertEquals(1, cursor.getInt(2));
+            assertEquals(1700000000000L, cursor.getLong(3));
+        }
+
+        assertEquals(1, countRows(db, "meal_plans"));
+        // The planned meal still points at its recipe.
+        try (android.database.Cursor cursor = db.query(
+                "SELECT m.dayOfWeek, m.mealType, m.recipeName, r.name FROM meal_plans m JOIN recipes r ON r.id = m.recipeId WHERE m.id = 5")) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals("Monday", cursor.getString(0));
+            assertEquals("Dinner", cursor.getString(1));
+            assertEquals("Khichdi", cursor.getString(2));
+            assertEquals("Khichdi", cursor.getString(3));
         }
     }
 

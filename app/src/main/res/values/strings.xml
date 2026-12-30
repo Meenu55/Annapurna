@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- App Information -->
     <string name="app_name">Annapurna</string>
@@ -31,6 +31,7 @@
 
     <!-- Home Screen -->
     <string name="search_recipes">Search recipes&#8230;</string>
+    <string name="search_recipes_shortcut">Search recipes&#8230; (Ctrl+K)</string>
     <string name="cat_all">All</string>
     <string name="cat_favorites">Favorites</string>
     <string name="cat_quick">Quick (&lt;30m)</string>
@@ -55,6 +56,8 @@
     <string name="desc_sort_recipes">Sort recipes</string>
     <string name="desc_surprise_me">Surprise me with a random recipe</string>
     <string name="desc_clear_search">Clear search</string>
+    <string name="action_clear_recent_searches">Clear</string>
+    <string name="desc_clear_recent_searches">Clear recent searches</string>
     <string name="toast_surprise_recipe">Picked for you: %1$s</string>
     <string name="sort_newest">Newest First</string>
     <string name="sort_az">Name (A–Z)</string>
@@ -288,6 +291,13 @@
     <string name="option_share_json">Share as JSON</string>
     <string name="desc_sort_grocery">Sort grocery list</string>
     <string name="sort_grocery_default">Default Order</string>
+    <string name="sort_grocery_category">By category</string>
+    <string name="grocery_category_produce">Produce</string>
+    <string name="grocery_category_dairy">Dairy</string>
+    <string name="grocery_category_spices">Spices</string>
+    <string name="grocery_category_grains">Grains and pulses</string>
+    <string name="grocery_category_general">General</string>
+    <string name="grocery_category_purchased">Purchased · %1$s</string>
 
     <!-- Meal Planner & Widget -->
     <string name="meal_planner_header">Weekly Meal Planner</string>
@@ -368,7 +378,7 @@
     <string name="action_delete_selected_recipes">Delete Selected Recipes</string>
     <string name="section_about">About</string>
     <string name="dialog_load_samples_title">Load Starter Recipes</string>
-    <string name="dialog_load_samples_message">Add 4 curated family starter recipes (Dal Tadka, Masala Chai, Kanda Poha, and Besan Ladoo) to your vault? Existing recipes will not be duplicated.</string>
+    <string name="dialog_load_samples_message">Add 58 curated everyday Indian starter recipes (veg, egg, chicken, fish, beverages, and sides) with photos to your vault? Existing recipes will not be duplicated.</string>
     <string name="action_load_recipes">Load Recipes</string>
     <string name="toast_sample_recipes_already_exist">Starter recipes are already in your vault</string>
     <plurals name="toast_sample_recipes_loaded_plurals">
@@ -619,7 +629,7 @@
     <string name="share_qr_dialog_message">Scan this QR code with any phone camera to download Annapurna directly.</string>
     <string name="btn_close">Close</string>
     <string name="dialog_import_failed_title">Could Not Restore Backup</string>
-    <string name="dialog_import_failed_message">The selected file appears empty, corrupted, or in an unsupported format. Please pick a valid Annapurna JSON or ZIP backup and try again.</string>
+    <string name="dialog_import_failed_message">This backup is empty, damaged, or incomplete. Your data is unchanged. Choose a valid Annapurna JSON or ZIP backup and try again.</string>
     <string name="dialog_notification_rationale_title">Allow Notifications</string>
     <string name="dialog_notification_rationale_message">Annapurna uses notifications only for cooking timers, pantry expiry alerts, and backup reminders you choose to turn on.</string>
     <string name="action_allow">Allow</string>
@@ -713,6 +723,18 @@
     <string name="import_note_per_100g">Note: source nutrition values are reported per 100g or 100ml.</string>
     <string name="import_note_pinned_comment_cue">Creator mentioned measurements are in a pinned comment or bio link.</string>
     <string name="import_warn_translation_truncated">Long notes skipped the translation budget.</string>
+
+
+    <plurals name="recipe_ingredient_count">
+        <item quantity="one">%d ingredient</item>
+        <item quantity="other">%d ingredients</item>
+    </plurals>
+
+    <plurals name="recipe_step_count">
+        <item quantity="one">%d step</item>
+        <item quantity="other">%d steps</item>
+    </plurals>
+
     <string name="toast_offline_queued">Offline. Link saved to import queue.</string>
     <string name="dialog_replace_fields_title">Replace selected fields?</string>
     <string name="action_apply">Apply</string>
@@ -862,4 +884,267 @@
     <string name="planner_tools_ics_failed">Could not create calendar file.</string>
     <string name="planner_tools_shifted_toast">Shifted meal plan forward one day.</string>
     <string name="shortcut_tonights_dinner">Tonight Dinner</string>
+    <string name="bill_import_scan_photo">Scan photo</string>
+    <string name="bill_import_take_photo">Take photo</string>
+    <string name="bill_import_scanning_toast">Reading receipt text offline&#8230;</string>
+    <string name="bill_import_ocr_failed">Could not read text from that image.</string>
+    <string name="grocery_tools_opt_export_csv">Export grocery list CSV</string>
+    <string name="kitchen_tools_opt_flavor_rescue">Flavor rescue (too salty or spicy)</string>
+    <string name="kitchen_tools_opt_temp_chart">Oil smoke points and sugar stages</string>
+    <string name="kitchen_tools_opt_garnish">Finishing garnish checklist</string>
+    <string name="kitchen_tools_print_mono">This recipe (low ink monochrome PDF)</string>
+    <string name="kitchen_tools_rescue_salty">Too salty</string>
+    <string name="kitchen_tools_rescue_spicy">Too spicy</string>
+    <string name="kitchen_tools_rescue_sour">Too sour</string>
+    <string name="kitchen_tools_rescue_thin">Gravy too thin</string>
+    <string name="kitchen_tools_rescue_burnt">Slight burnt bottom</string>
+    <string name="kitchen_tools_temp_oils_header">Oil smoke points:</string>
+    <string name="kitchen_tools_temp_sugar_header">Sugar syrup stages:</string>
+    <string name="kitchen_tools_garnish_none">Serve warm and taste for final salt or lime.</string>
+    <string name="greeting_season_makarsankranti">Happy Makarsankranti and Pongal</string>
+    <string name="greeting_season_holi">Happy Holi</string>
+    <string name="greeting_season_monsoon">Cozy monsoon cooking weather</string>
+    <string name="greeting_season_onam">Happy Onam</string>
+    <string name="greeting_season_diwali">Happy Diwali</string>
+    <string name="add_recipe_draft_title">Resume unsaved draft?</string>
+    <string name="add_recipe_draft_message">You have an unsaved recipe draft from earlier.</string>
+    <string name="add_recipe_draft_resume">Resume</string>
+    <string name="add_recipe_draft_discard">Discard</string>
+    <string name="settings_storage_breakdown_title">Local storage breakdown</string>
+    <string name="kitchen_tools_opt_math_guides">Kitchen math and brew guides</string>
+    <string name="home_active_filter_single">1 filter active</string>
+    <string name="home_active_filters_count" tools:ignore="PluralsCandidate">%d filters active</string>
+    <string name="home_density_toggle_desc">Toggle compact list</string>
+    <string name="home_detail_pane_empty_title">Select a recipe</string>
+    <string name="home_detail_pane_empty_subtitle">Tap any dish on the left to preview ingredients and start cooking.</string>
+    <string name="detail_ingredients_progress" tools:ignore="PluralsCandidate">%1$d of %2$d gathered</string>
+    <string name="detail_nutrition_expand_hint">Tap for full breakdown</string>
+    <string name="detail_nutrition_breakdown_format" tools:ignore="PluralsCandidate">Calories: %1$d kcal\nProtein: %2$s g\nCarbs: %3$s g\nFats: %4$s g\nFiber: %5$s g\nSodium: %6$s mg</string>
+    <string name="detail_sticky_cook_now">Cook now</string>
+    <string name="cooking_next_step_prefix">Next: %s</string>
+    <string name="cooking_timer_live_pill">Timer running: %s</string>
+    <string name="add_recipe_optional_filled" tools:ignore="PluralsCandidate">More details (%d filled)</string>
+    <string name="add_recipe_paste_url_desc">Paste link from clipboard</string>
+    <string name="add_recipe_ingredients_count" tools:ignore="PluralsCandidate">%d ingredients</string>
+    <string name="add_recipe_steps_count" tools:ignore="PluralsCandidate">%d steps</string>
+    <string name="import_stage_fetching">Fetching page…</string>
+    <string name="import_stage_parsing">Parsing ingredients…</string>
+    <string name="import_stage_macros">Estimating macros…</string>
+    <string name="grocery_all_done_banner">All done shopping</string>
+    <string name="grocery_staple_milk">Milk</string>
+    <string name="grocery_staple_onions">Onions</string>
+    <string name="grocery_staple_coriander">Coriander</string>
+    <string name="grocery_staple_curd">Curd</string>
+    <string name="grocery_staple_eggs">Eggs</string>
+    <string name="grocery_more_options">More options</string>
+    <string name="meal_plan_empty_prompt">Tap + to plan meal</string>
+    <string name="meal_plan_kcal_badge" tools:ignore="PluralsCandidate">%d kcal</string>
+    <string name="settings_choose_language">Choose language</string>
+    <string name="settings_group_personalization">Personalization</string>
+    <string name="settings_group_kitchen">Kitchen and alerts</string>
+    <string name="import_tools_opt_bookmarks">Import bookmarks HTML</string>
+    <string name="import_tools_opt_scorecard">Domain reliability scorecard</string>
+    <string name="import_tools_opt_privacy_wifi">Privacy and Wi Fi queue</string>
+    <string name="import_tools_bookmarks_title">Paste bookmarks.html content</string>
+    <string name="import_tools_bookmarks_empty">No recipe links found in bookmarks.</string>
+    <string name="import_tools_bookmarks_queued" tools:ignore="PluralsCandidate">Queued %1$d recipe links.</string>
+    <string name="import_tools_scorecard_title">Per domain reliability</string>
+    <string name="import_tools_scorecard_empty">No import attempts recorded yet.</string>
+    <string name="import_tools_privacy_strict">Strict privacy mode (zero referer)</string>
+    <string name="import_tools_privacy_wifi_only">Queue imports on Wi Fi only</string>
+    <string name="import_tools_privacy_clipboard_pill">Suggest copied links on Home</string>
+    <string name="import_tools_opt_domain_rules">Domain cleanup rules</string>
+    <string name="import_tools_opt_rss_feed">Import RSS or Atom feed</string>
+    <string name="import_tools_opt_queue_domains">Queued domains summary</string>
+    <string name="import_tools_domain_rules_title">Per domain cleanup phrase</string>
+    <string name="import_tools_domain_rules_hint">Phrase to cut footer text (blank clears)</string>
+    <string name="import_tools_domain_rules_saved">Cleanup rule saved</string>
+    <string name="import_tools_rss_title">Paste RSS or Atom feed XML</string>
+    <string name="import_tools_rss_empty">No recipe links found in feed.</string>
+    <string name="import_tools_rss_queued" tools:ignore="PluralsCandidate">Queued %1$d links from feed.</string>
+    <string name="import_tools_queue_domains_title">Queued links by domain</string>
+    <string name="import_stage_resolving">Resolving link…</string>
+    <string name="import_stage_parsing_dom">Parsing recipe card…</string>
+    <string name="kitchen_tools_opt_pairings">Accompaniments and pairings</string>
+    <string name="kitchen_tools_opt_grain_swaps">Glycemic grain and flour swaps</string>
+    <string name="kitchen_tools_opt_restaurant_compare">Homemade vs restaurant comparison</string>
+    <string name="pairing_empty_message">Add more chutneys, raitas, or breads to see vault matches.</string>
+    <string name="pairing_in_vault_label">Saved: %1$s (%2$s)</string>
+    <string name="pairing_idea_label">Idea: %1$s (%2$s)</string>
+    <string name="grain_swap_matched_header">Matches found in this recipe:</string>
+    <string name="grain_swap_show_all">Show full guide</string>
+    <string name="restaurant_compare_cal_hint">Estimated restaurant kcal per serving</string>
+    <string name="restaurant_compare_price_hint">Estimated takeout price per serving</string>
+    <string name="restaurant_compare_home_price_hint">Estimated homemade cost per serving</string>
+    <string name="restaurant_compare_summary_format" tools:ignore="PluralsCandidate">Per serving: %1$d kcal lighter (%2$d%%), saves %3$s.\nCumulative: %4$d kcal lighter, saves %5$s.</string>
+    <string name="restaurant_compare_saved">Comparison updated</string>
+    <string name="restaurant_compare_inline_badge" tools:ignore="PluralsCandidate">Vs takeout: %1$d kcal lighter, saves %2$s per serving</string>
+    <string name="meal_pacing_split_format" tools:ignore="PluralsCandidate">B %1$d%% · L %2$d%% · S %3$d%% · D %4$d%%</string>
+    <string name="meal_pacing_hint_light_morning">Light morning. Consider adding breakfast energy.</string>
+    <string name="meal_pacing_hint_heavy_dinner">Heavy dinner share. Balancing lunch may feel lighter.</string>
+    <string name="meal_pacing_hint_low_protein_morning">Low morning protein. Eggs, curd, or paneer help.</string>
+    <string name="meal_pacing_hint_balanced">Balanced pacing across the day.</string>
+    <string name="kitchen_tools_opt_suite_hub">Kitchen suite and journal</string>
+    <string name="kitchen_suite_journal_hint">Add a quick batch note for next time</string>
+    <string name="kitchen_suite_journal_saved">Journal note saved</string>
+    <string name="kitchen_suite_oil_and_rescue">Oil smoke points and rescue</string>
+    <string name="smart_hub_title">Smart intelligence hub</string>
+    <string name="smart_opt_cook_tonight">Pick 3 for tonight</string>
+    <string name="smart_opt_bottlenecks_and_split">Prep bottlenecks and step breakdown</string>
+    <string name="smart_opt_speed_and_spice">Cooking speed and spice tuner</string>
+    <string name="smart_opt_voice_qa">Voice cooking question</string>
+    <string name="smart_opt_nl_command">Natural language command</string>
+    <string name="smart_opt_dictation_parse">Dictated recipe parser</string>
+    <string name="smart_opt_plan_intelligence">Plan fatigue, batch prep, stockouts</string>
+    <string name="smart_opt_atwater_and_gaps">Macro energy check and gap fillers</string>
+    <string name="smart_opt_unit_calibrator">Household unit calibration</string>
+    <string name="smart_opt_insights_and_families">Monthly insights and recipe families</string>
+    <string name="smart_opt_depletion_check">Smart pantry depletion preview</string>
+    <string name="smart_empty_vault">Add a few recipes to unlock suggestions.</string>
+    <string name="smart_spice_milder">Prefer milder</string>
+    <string name="smart_spice_bolder">Prefer spicier</string>
+    <string name="smart_saved_toast">Preference saved</string>
+    <string name="smart_voice_qa_hint">Ask: how much cumin, next step, time left</string>
+    <string name="smart_nl_command_hint">e.g. bought 2 kg onions, low on haldi</string>
+    <string name="smart_dictation_hint">e.g. Dal ingredients are… first step…</string>
+    <string name="smart_no_match">Could not recognize items. Try simple phrases.</string>
+    <string name="smart_unit_katori_hint">Your katori size (ml or g)</string>
+    <string name="smart_unit_cup_hint">Your chai cup size (ml)</string>
+
+    <string name="smart_lab_title">Smart Lab (28 Features)</string>
+    <string name="smart_lab_parallel_schedule">Parallel step schedule</string>
+    <string name="smart_lab_env_adjust">Altitude &amp; humidity adjuster</string>
+    <string name="smart_lab_heat_doneness">Heat zone &amp; doneness cues</string>
+    <string name="smart_lab_leftover_safety">Leftover cooling &amp; reheating</string>
+    <string name="smart_lab_preheat_guide">Cookware preheat &amp; oil guard</string>
+    <string name="smart_lab_satiety_gl">Satiety &amp; glycemic load</string>
+    <string name="smart_lab_sodium_oil">Sodium &amp; hidden oil spotter</string>
+    <string name="smart_lab_household_profiles">Household preference tweaks</string>
+    <string name="smart_lab_prereq_outliers">Missing items &amp; outlier check</string>
+    <string name="smart_lab_glossary">Multilingual kitchen glossary</string>
+    <string name="smart_lab_auto_fill">Macro budget auto filler</string>
+    <string name="smart_lab_zero_decision_week">Generate 7 day menu</string>
+    <string name="smart_lab_protein_diversity">Weekly protein diversity</string>
+    <string name="smart_lab_festival_filter">Fasting &amp; festival menu filter</string>
+    <string name="smart_lab_carryover">Cook once, eat twice plan</string>
+    <string name="smart_lab_overnight_prep">Evening overnight prep nudge</string>
+    <string name="smart_lab_hydration_cue">Hydration &amp; fiber pacing</string>
+    <string name="smart_lab_taste_drift">Taste drift &amp; craving radar</string>
+    <string name="smart_lab_meal_note_log">Freeform meal macro logger</string>
+    <string name="smart_lab_vault_health">Vault health fix queue</string>
+    <string name="smart_lab_nl_qa">Ask your recipe vault</string>
+    <string name="smart_lab_pantry_health">Pantry health &amp; waste score</string>
+    <string name="smart_lab_pack_optimizer">Package size waste optimizer</string>
+    <string name="smart_lab_reorder_lead">Shopping day reorder check</string>
+    <string name="smart_lab_hint_elevation">Elevation in meters (e.g. 1500)</string>
+    <string name="smart_lab_btn_humid">Humid</string>
+    <string name="smart_lab_btn_dry">Dry</string>
+    <string name="smart_lab_profiles_ok">No extra household tweaks needed for this dish.</string>
+    <string name="smart_lab_checks_clean">All listed ingredients and quantities look consistent.</string>
+    <string name="smart_lab_none_found">No matching items found right now.</string>
+    <string name="smart_lab_hint_meal_note">e.g. 2 aloo paratha with curd</string>
+    <string name="smart_lab_hint_nl_qa">e.g. quick high protein paneer</string>
+    <string name="smart_lab_cue_heat">Heat: %1$s</string>
+    <string name="smart_lab_cue_glossary">Glossary: %1$s</string>
+    <string name="smart_lab_cue_chapter">Chapters (%1$d)</string>
+    <string name="smart_lab_chapters_title">Jump to Chapter</string>
+    <string name="smart_lab_doneness_format">%1$s: %2$s</string>
+
+    <string name="gym_hub_title">Gym &amp; Fitness Companion</string>
+    <string name="gym_rings_content_desc">Protein %1$d%%, Carbs %2$d%%, Fats %3$d%%</string>
+    <string name="gym_opt_protein_efficiency">Protein efficiency &amp; leucine</string>
+    <string name="gym_opt_protein_upgrades">Protein upgrade ideas</string>
+    <string name="gym_opt_raw_cooked">Raw vs cooked weight converter</string>
+    <string name="gym_opt_brand_presets">Custom brand scoop presets</string>
+    <string name="gym_opt_oil_spray">Oil spray mode estimator</string>
+    <string name="gym_opt_batch_prep">Batch prep boxes &amp; labels</string>
+    <string name="gym_opt_pot_split">Cooked pot weight splitter</string>
+    <string name="gym_opt_workout_windows">Pre, post &amp; pre bed finder</string>
+    <string name="gym_opt_high_vol_reheat">High volume &amp; reheat friendly</string>
+    <string name="gym_opt_veg_combo">Veg complete protein combos</string>
+    <string name="gym_opt_protein_swaps">25 g protein swap table</string>
+    <string name="gym_opt_protein_cost">Protein cost per 10 g</string>
+    <string name="gym_opt_paneer_yield">Homemade paneer yield calculator</string>
+    <string name="gym_opt_travel_street">Travel &amp; street food swaps</string>
+    <string name="gym_opt_goal_phase">Goal phase &amp; macro rings</string>
+    <string name="gym_opt_carb_cycling">Training day carb cycling</string>
+    <string name="gym_opt_protein_spread">Even protein spread check</string>
+    <string name="gym_opt_refeed_bulk_bank">Refeed, bulk &amp; calorie bank</string>
+    <string name="gym_opt_fasted_electrolytes">Fasted &amp; electrolyte guides</string>
+    <string name="gym_opt_prep_blocks">Standalone prep bowls</string>
+    <string name="gym_opt_supplements">Supplement checklist</string>
+    <string name="gym_opt_hydration">Workout hydration target</string>
+    <string name="gym_opt_weight_tdee">Bodyweight average &amp; TDEE</string>
+    <string name="gym_opt_lifter_staples">Add lifter grocery staples</string>
+    <string name="gym_btn_save">Save</string>
+    <string name="gym_btn_calculate">Calculate</string>
+    <string name="gym_btn_share_labels">Share labels HTML</string>
+    <string name="gym_btn_add_staples">Add staples</string>
+    <string name="gym_hint_item_name">Item (e.g. rice, dal, chicken)</string>
+    <string name="gym_hint_grams">Grams</string>
+    <string name="gym_hint_boxes">Boxes (1 to 14)</string>
+    <string name="gym_hint_oil_tbsp">Oil tablespoons in recipe</string>
+    <string name="gym_hint_milk_liters">Milk in liters (e.g. 1.0)</string>
+    <string name="gym_hint_bodyweight">Bodyweight (kg)</string>
+    <string name="gym_hint_maintenance_kcal">Maintenance kcal/day</string>
+    <string name="gym_hint_workout_mins">Workout minutes</string>
+    <string name="gym_hint_weekly_change">Weekly change kg (e.g. -0.4)</string>
+    <string name="gym_hint_preset_label">Brand/item label</string>
+    <string name="gym_hint_preset_kcal">Calories per serving</string>
+    <string name="gym_hint_preset_prot">Protein g per serving</string>
+    <string name="gym_hint_pot_total_g">Total cooked pot weight (g)</string>
+    <string name="gym_hint_portion_g">Your portion weight (g)</string>
+    <string name="gym_hint_block_kcal_100">kcal per 100 g</string>
+    <string name="gym_toast_saved">Saved</string>
+    <plurals name="gym_toast_staples_added">
+        <item quantity="one">Added %1$d gym staple to grocery list</item>
+        <item quantity="other">Added %1$d gym staples to grocery list</item>
+    </plurals>
+    <string name="gym_toast_no_matches">No matching recipes found in your vault yet.</string>
+    <string name="gym_btn_raw_to_cooked">Raw to cooked</string>
+    <string name="gym_btn_cooked_to_raw">Cooked to raw</string>
+    <string name="gym_btn_double_toned">Double toned</string>
+    <string name="gym_btn_full_cream">Full cream</string>
+    <string name="gym_btn_humid">Humid</string>
+    <string name="gym_btn_normal">Normal</string>
+    <string name="gym_btn_log_weight">Log weight</string>
+    <string name="gym_btn_estimate_tdee">Estimate TDEE</string>
+    <string name="gym_phase_cut">Cut</string>
+    <string name="gym_phase_maintain">Maintain</string>
+    <string name="gym_phase_bulk">Bulk</string>
+    <string name="gym_phase_recomp">Recomp</string>
+
+    <string name="receipt_scan_btn_short">Scan Bill</string>
+    <string name="receipt_scan_paste_btn">Paste</string>
+    <string name="receipt_scan_reparse_btn">Re-parse text</string>
+    <string name="receipt_scan_status_scanning">Reading receipt offline (auto rotating &amp; enhancing)…</string>
+    <string name="receipt_scan_status_tip">Tip: Place the bill flat in bright light. Both camera photos, gallery shots, and pasted Blinkit/Zepto bills work offline.</string>
+    <string name="receipt_scan_meta_format" tools:ignore="PluralsCandidate">Detected %1$d items (%2$d lines read)</string>
+    <string name="receipt_scan_meta_store_format">%1$s • %2$s</string>
+    <string name="receipt_scan_meta_rotated">Auto rotated %1$d°</string>
+    <string name="receipt_scan_meta_fallback">Multi pass fallback used</string>
+    <string name="receipt_scan_select_all">Select all</string>
+    <string name="receipt_scan_clear_all">Clear all</string>
+    <string name="receipt_scan_badge_in_pantry">In pantry</string>
+    <string name="receipt_scan_badge_non_food">Non food</string>
+    <string name="receipt_scan_badge_expiry_days">Exp %1$dd</string>
+    <string name="receipt_scan_edit_btn">Edit</string>
+    <string name="receipt_scan_edit_item_title">Edit scanned item</string>
+    <string name="receipt_scan_hint_item_name">Item name</string>
+    <string name="receipt_scan_hint_item_qty">Quantity (e.g. 500 g, 2x pack)</string>
+    <string name="receipt_scan_hint_expiry_days">Expiry days from today (0 for none)</string>
+    <string name="receipt_scan_update_existing">Update quantity &amp; expiry for items already in pantry</string>
+    <string name="receipt_scan_log_spend_format">Log bill total (₹%1$.0f) to monthly grocery spend</string>
+    <string name="receipt_scan_qr_upi_title">Payment QR detected</string>
+    <string name="receipt_scan_qr_upi_msg">This looks like a UPI payment QR code, which contains only payment details and no grocery item list. Scan the printed bill photo or paste the order summary text instead.</string>
+    <string name="receipt_scan_qr_barcode_title">Product barcode detected</string>
+    <string name="receipt_scan_qr_barcode_msg">Only a barcode number (%1$s) was found. Annapurna works offline without barcode databases, so please scan the receipt text or type the item name directly.</string>
+    <string name="receipt_scan_qr_url_title">Invoice link QR detected</string>
+    <string name="receipt_scan_qr_url_msg">This QR points to a web link (%1$s). Open it in your browser, copy the bill items, and tap Paste here to import them offline.</string>
+    <string name="receipt_scan_weak_quality">Text looked faint or incomplete. Try editing the text below or retake the photo in brighter light.</string>
+    <string name="receipt_scan_retake_btn">Retake photo</string>
+    <string name="receipt_scan_clipboard_empty">Clipboard is empty</string>
+    <string name="receipt_scan_updated_existing_toast" tools:ignore="PluralsCandidate">Added %1$d new, updated %2$d existing pantry items</string>
+    <string name="receipt_scan_raw_text_label">Recognized or pasted bill text (editable):</string>
 </resources>
+

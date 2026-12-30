@@ -98,7 +98,7 @@ public final class OcrTextExtractorUtil {
 
     private static String cleanBulletPrefix(String text) {
         if (text == null) return "";
-        String cleaned = text.replaceAll("^[•\\-*\\d+\\.\\)]+\\s*", "").trim();
+        String cleaned = text.replaceAll("^(?:[•\\-*]+|\\d+[.)])\\s*", "").trim();
         return cleaned.isEmpty() ? text.trim() : cleaned;
     }
 }

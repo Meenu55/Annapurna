@@ -31,11 +31,47 @@
             android:id="@+id/txtAddRecipeTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_centerInParent="true"
+            android:layout_centerVertical="true"
+            android:layout_marginHorizontal="8dp"
+            android:layout_toStartOf="@+id/layoutTopSaveContainer"
+            android:layout_toEndOf="@id/btnBack"
+            android:ellipsize="end"
             android:fontFamily="sans-serif-bold"
+            android:gravity="center"
+            android:maxLines="1"
             android:text="@string/title_new_recipe"
             android:textColor="?attr/kitchenTextMain"
-            android:textSize="20sp" />
+            android:textSize="19sp" />
+
+        <LinearLayout
+            android:id="@+id/layoutTopSaveContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/viewUnsavedDot"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_category"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTopSaveRecipe"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:paddingHorizontal="10dp"
+                android:text="@string/action_save"
+                android:textColor="?attr/kitchenPrimary"
+                android:textStyle="bold" />
+        </LinearLayout>
     </RelativeLayout>
 
     <ScrollView
@@ -335,6 +371,18 @@
                             android:textColor="?attr/kitchenTextMain" />
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <TextView
+                        android:id="@+id/txtIngredientsCountHelper"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="?attr/kitchenTextSecondary"
+                        android:textSize="11sp"
+                        android:visibility="gone"
+                        tools:text="6 ingredients"
+                        tools:visibility="visible" />
+
                     <!-- Step-by-Step Instructions -->
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -357,6 +405,18 @@
                             android:textColor="?attr/kitchenTextMain" />
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <TextView
+                        android:id="@+id/txtStepsCountHelper"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="?attr/kitchenTextSecondary"
+                        android:textSize="11sp"
+                        android:visibility="gone"
+                        tools:text="5 steps"
+                        tools:visibility="visible" />
+
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -377,14 +437,24 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnToggleOptionalDetails"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="12dp"
-                        android:fontFamily="sans-serif-bold"
+                        android:gravity="start|center_vertical"
+                        android:paddingHorizontal="0dp"
                         android:text="@string/section_special_touches"
                         android:textColor="?attr/kitchenAccent"
-                        android:textSize="16sp" />
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutOptionalDetails"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="visible">
 
                     <!-- Mom's Secret Tip -->
                     <com.google.android.material.textfield.TextInputLayout
@@ -452,6 +522,7 @@
                             android:textColor="?attr/kitchenTextMain" />
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -487,25 +558,44 @@
                         android:textSize="16sp" />
 
                     <!-- Paste YouTube / Instagram URL -->
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="@string/hint_video_url"
-                        app:boxCornerRadiusBottomEnd="12dp"
-                        app:boxCornerRadiusBottomStart="12dp"
-                        app:boxCornerRadiusTopEnd="12dp"
-                        app:boxCornerRadiusTopStart="12dp"
-                        app:startIconDrawable="@drawable/ic_link"
-                        app:startIconTint="?attr/kitchenAccent">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/editVideoUrl"
-                            android:layout_width="match_parent"
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:inputType="textUri"
-                            android:textColor="?attr/kitchenTextMain" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:layout_weight="1"
+                            android:hint="@string/hint_video_url"
+                            app:boxCornerRadiusBottomEnd="12dp"
+                            app:boxCornerRadiusBottomStart="12dp"
+                            app:boxCornerRadiusTopEnd="12dp"
+                            app:boxCornerRadiusTopStart="12dp"
+                            app:startIconDrawable="@drawable/ic_link"
+                            app:startIconTint="?attr/kitchenAccent">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editVideoUrl"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textUri"
+                                android:textColor="?attr/kitchenTextMain" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <ImageButton
+                            android:id="@+id/btnPasteVideoUrl"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="6dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/add_recipe_paste_url_desc"
+                            android:padding="12dp"
+                            android:src="@drawable/ic_content_copy"
+                            app:tint="?attr/kitchenTextSecondary" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -535,6 +625,17 @@
                             android:layout_marginStart="10dp"
                             android:indeterminateTint="?attr/kitchenPrimary"
                             android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/txtImportStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="?attr/kitchenTextSecondary"
+                            android:textSize="12sp"
+                            android:visibility="gone"
+                            tools:text="Fetching page…" />
                     </LinearLayout>
 
                     <!-- Source Detection Text -->

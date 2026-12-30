@@ -18,8 +18,14 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 
 import java.util.Objects;
+
+import android.annotation.SuppressLint;
+import android.view.GestureDetector;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 
 /**
  * Modern ListAdapter utilizing DiffUtil for asynchronous list diffing
@@ -35,10 +41,22 @@ public class RecipeAdapter extends ListAdapter<RecipeEntity, RecipeAdapter.Recip
     }
 
     private final OnRecipeClickListener listener;
+    private boolean compactMode = false;
     private static final RecyclerView.RecycledViewPool SHARED_VIEW_POOL = new RecyclerView.RecycledViewPool();
 
     public static RecyclerView.RecycledViewPool getSharedViewPool() {
         return SHARED_VIEW_POOL;
+    }
+
+    public void setCompactMode(boolean compact) {
+        if (this.compactMode != compact) {
+            this.compactMode = compact;
+            notifyItemRangeChanged(0, getItemCount());
+        }
+    }
+
+    public boolean isCompactMode() {
+        return compactMode;
     }
 
     private static final DiffUtil.ItemCallback<RecipeEntity> DIFF_CALLBACK = new DiffUtil.ItemCallback<RecipeEntity>() {
@@ -59,7 +77,9 @@ public class RecipeAdapter extends ListAdapter<RecipeEntity, RecipeAdapter.Recip
                     oldItem.getPrepTimeMinutes() == newItem.getPrepTimeMinutes() &&
                     oldItem.getCookTimeMinutes() == newItem.getCookTimeMinutes() &&
                     Objects.equals(oldItem.getDifficulty(), newItem.getDifficulty()) &&
-                    oldItem.getServings() == newItem.getServings();
+                    oldItem.getServings() == newItem.getServings() &&
+                    Objects.equals(oldItem.getIngredients(), newItem.getIngredients()) &&
+                    Objects.equals(oldItem.getInstructions(), newItem.getInstructions());
         }
     };
 
@@ -78,7 +98,20 @@ public class RecipeAdapter extends ListAdapter<RecipeEntity, RecipeAdapter.Recip
     @Override
     public void onBindViewHolder(@NonNull RecipeViewHolder holder, int position) {
         RecipeEntity recipe = getItem(position);
-        holder.bind(recipe, listener);
+        holder.bind(recipe, listener, compactMode);
+    }
+
+    public static int countNonEmptyLines(String text) {
+        if (text == null || text.trim().isEmpty()) {
+            return 0;
+        }
+        int count = 0;
+        for (String line : text.split("\\r?\\n")) {
+            if (!line.trim().isEmpty()) {
+                count++;
+            }
+        }
+        return count;
     }
 
     public static String localizeCategory(Context context, String category) {
@@ -114,9 +147,16 @@ public class RecipeAdapter extends ListAdapter<RecipeEntity, RecipeAdapter.Recip
         private final TextView txtChef;
         private final TextView txtCategory;
         private final TextView txtMeta;
+        private final View chipGroupCounts;
+        private final TextView txtIngredientsCount;
+        private final TextView txtStepsCount;
         private final ImageButton btnFavorite;
         private final ImageView imgVideoBadge;
 
+        private RecipeEntity boundRecipe;
+        private OnRecipeClickListener boundListener;
+
+        @SuppressLint("ClickableViewAccessibility")
         public RecipeViewHolder(@NonNull View itemView) {
             super(itemView);
             cardItemThumb = itemView.findViewById(R.id.cardItemThumb);
@@ -127,13 +167,70 @@ public class RecipeAdapter extends ListAdapter<RecipeEntity, RecipeAdapter.Recip
             txtChef = itemView.findViewById(R.id.txtItemChef);
             txtCategory = itemView.findViewById(R.id.txtItemCategory);
             txtMeta = itemView.findViewById(R.id.txtItemMeta);
+            chipGroupCounts = itemView.findViewById(R.id.chipGroupCounts);
+            txtIngredientsCount = itemView.findViewById(R.id.txtItemIngredientsCount);
+            txtStepsCount = itemView.findViewById(R.id.txtItemStepsCount);
             btnFavorite = itemView.findViewById(R.id.btnItemFavorite);
             imgVideoBadge = itemView.findViewById(R.id.imgItemVideoBadge);
+
+            GestureDetector gestureDetector = new GestureDetector(itemView.getContext(),
+                    new GestureDetector.SimpleOnGestureListener() {
+                        @Override
+                        public boolean onDown(@NonNull MotionEvent e) {
+                            return true;
+                        }
+
+                        @Override
+                        public boolean onSingleTapConfirmed(@NonNull MotionEvent e) {
+                            itemView.performClick();
+                            return true;
+                        }
+
+                        @Override
+                        public boolean onDoubleTap(@NonNull MotionEvent e) {
+                            if (boundListener == null || boundRecipe == null) return false;
+                            itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                            itemView.animate().scaleX(0.95f).scaleY(0.95f).setDuration(100)
+                                    .withEndAction(() -> itemView.animate()
+                                            .scaleX(1f).scaleY(1f).setDuration(100));
+                            boundListener.onFavoriteToggle(boundRecipe);
+                            return true;
+                        }
+                    });
+            itemView.setOnTouchListener((v, event) -> {
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    v.drawableHotspotChanged(event.getX(), event.getY());
+                    v.setPressed(true);
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    v.setPressed(false);
+                }
+                gestureDetector.onTouchEvent(event);
+                return true;
+            });
         }
 
         public void bind(RecipeEntity recipe, OnRecipeClickListener listener) {
+            bind(recipe, listener, false);
+        }
+
+        public void bind(RecipeEntity recipe, OnRecipeClickListener listener, boolean compactMode) {
+            boundRecipe = recipe;
+            boundListener = listener;
             Context ctx = itemView.getContext();
-            if (txtName != null) txtName.setText(recipe.getName());
+            if (cardItemThumb != null) {
+                ViewGroup.LayoutParams lp = cardItemThumb.getLayoutParams();
+                int targetPx = Math.round(UiPolishHelper.dpToPx(ctx, compactMode ? 52 : 72));
+                if (lp != null && (lp.width != targetPx || lp.height != targetPx)) {
+                    lp.width = targetPx;
+                    lp.height = targetPx;
+                    cardItemThumb.setLayoutParams(lp);
+                }
+            }
+            if (txtName != null) {
+                txtName.setText(recipe.getName());
+                txtName.setTextSize(compactMode ? 15f : 17f);
+            }
             if (txtChef != null) {
                 String chef = recipe.getChef();
                 boolean hasChef = chef != null && !chef.trim().isEmpty();
@@ -162,6 +259,27 @@ public class RecipeAdapter extends ListAdapter<RecipeEntity, RecipeAdapter.Recip
                 txtMeta.setText(metaText);
             }
 
+            int ingredientCount = countNonEmptyLines(recipe.getIngredients());
+            int stepCount = countNonEmptyLines(recipe.getInstructions());
+            String ingredientsLabel = ingredientCount > 0
+                    ? ctx.getResources().getQuantityString(R.plurals.recipe_ingredient_count, ingredientCount, ingredientCount)
+                    : "";
+            String stepsLabel = stepCount > 0
+                    ? ctx.getResources().getQuantityString(R.plurals.recipe_step_count, stepCount, stepCount)
+                    : "";
+
+            if (txtIngredientsCount != null) {
+                txtIngredientsCount.setVisibility(ingredientCount > 0 ? View.VISIBLE : View.GONE);
+                txtIngredientsCount.setText(ingredientsLabel);
+            }
+            if (txtStepsCount != null) {
+                txtStepsCount.setVisibility(stepCount > 0 ? View.VISIBLE : View.GONE);
+                txtStepsCount.setText(stepsLabel);
+            }
+            if (chipGroupCounts != null) {
+                chipGroupCounts.setVisibility(!compactMode && (ingredientCount > 0 || stepCount > 0) ? View.VISIBLE : View.GONE);
+            }
+
             if (cardItemThumb != null && imgItemThumbnail != null) {
                 cardItemThumb.setVisibility(View.VISIBLE);
                 String thumbUrl = recipe.getThumbnailUrl();
@@ -172,11 +290,23 @@ public class RecipeAdapter extends ListAdapter<RecipeEntity, RecipeAdapter.Recip
                 if (thumbUrl != null && !thumbUrl.trim().isEmpty()) {
                     if (imgItemPlaceholder != null) imgItemPlaceholder.setVisibility(View.GONE);
                     imgItemThumbnail.setVisibility(View.VISIBLE);
-                    Glide.with(ctx).load(thumbUrl.trim()).override(320, 320).centerCrop().into(imgItemThumbnail);
+                    Glide.with(ctx).load(SampleRecipeImages.resolveGlideModel(thumbUrl))
+                            .override(320, 320)
+                            .centerCrop()
+                            .transition(DrawableTransitionOptions.withCrossFade(180))
+                            .placeholder(RecipeImagePlaceholder.create(imgItemThumbnail))
+                            .error(RecipeImagePlaceholder.create(imgItemThumbnail))
+                            .into(imgItemThumbnail);
                 } else if (isLocalVideo) {
                     if (imgItemPlaceholder != null) imgItemPlaceholder.setVisibility(View.GONE);
                     imgItemThumbnail.setVisibility(View.VISIBLE);
-                    Glide.with(ctx).load(Uri.parse(videoPath)).override(320, 320).centerCrop().into(imgItemThumbnail);
+                    Glide.with(ctx).load(Uri.parse(videoPath))
+                            .override(320, 320)
+                            .centerCrop()
+                            .transition(DrawableTransitionOptions.withCrossFade(180))
+                            .placeholder(RecipeImagePlaceholder.create(imgItemThumbnail))
+                            .error(RecipeImagePlaceholder.create(imgItemThumbnail))
+                            .into(imgItemThumbnail);
                 } else {
                     Glide.with(ctx).clear(imgItemThumbnail);
                     imgItemThumbnail.setVisibility(View.GONE);
@@ -231,6 +361,14 @@ public class RecipeAdapter extends ListAdapter<RecipeEntity, RecipeAdapter.Recip
             if (txtMeta != null && txtMeta.getText().length() > 0) {
                 if (details.length() > 0) details.append(". ");
                 details.append(txtMeta.getText());
+            }
+            if (!ingredientsLabel.isEmpty()) {
+                if (details.length() > 0) details.append(". ");
+                details.append(ingredientsLabel);
+            }
+            if (!stepsLabel.isEmpty()) {
+                if (details.length() > 0) details.append(". ");
+                details.append(stepsLabel);
             }
             if (details.length() > 0) details.append(". ");
             details.append(ctx.getString(

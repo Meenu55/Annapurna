@@ -71,13 +71,23 @@
             app:tint="?attr/kitchenTextMain" />
 
         <ImageButton
-            android:id="@+id/btnClearPurchased"
+            android:id="@+id/btnGroceryOverflow"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/desc_clear_purchased"
+            android:contentDescription="@string/grocery_more_options"
             android:padding="12dp"
-            android:src="@drawable/ic_delete"
+            android:src="@drawable/ic_grocery_overflow"
+            app:tint="?attr/kitchenTextMain" />
+
+        <ImageButton
+            android:id="@+id/btnGroceryMore"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/grocery_tools_title"
+            android:padding="12dp"
+            android:src="@drawable/ic_more_vert"
             app:tint="?attr/kitchenTextMain" />
 
     </LinearLayout>
@@ -140,6 +150,22 @@
                 app:trackColor="?attr/kitchenSurfaceTonal"
                 app:trackCornerRadius="6dp"
                 app:trackThickness="8dp" />
+
+            <TextView
+                android:id="@+id/tvGroceryAllDoneBanner"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_pill"
+                android:backgroundTint="?attr/kitchenPrimaryContainer"
+                android:fontFamily="sans-serif-bold"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:text="@string/grocery_all_done_banner"
+                android:textColor="@color/success"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:visibility="visible" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
@@ -196,6 +222,67 @@
             app:cornerRadius="24dp" />
     </LinearLayout>
 
+    <!-- Quick Staples 1-Tap Strip -->
+    <HorizontalScrollView
+        android:id="@+id/scrollQuickStaples"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:clipToPadding="false"
+        android:fadingEdgeLength="20dp"
+        android:paddingHorizontal="16dp"
+        android:requiresFadingEdge="horizontal"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupQuickStaples"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="6dp"
+            app:singleLine="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipStapleMilk"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/grocery_staple_milk"
+                app:chipCornerRadius="12dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipStapleOnions"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/grocery_staple_onions"
+                app:chipCornerRadius="12dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipStapleCoriander"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/grocery_staple_coriander"
+                app:chipCornerRadius="12dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipStapleCurd"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/grocery_staple_curd"
+                app:chipCornerRadius="12dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipStapleEggs"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/grocery_staple_eggs"
+                app:chipCornerRadius="12dp" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
+
     <!-- Horizontally scrollable action pills so long localized labels never wrap tightly -->
     <HorizontalScrollView
         android:layout_width="match_parent"
@@ -220,6 +307,20 @@
                 android:minHeight="40dp"
                 android:paddingHorizontal="14dp"
                 android:text="@string/action_manage_pantry"
+                android:textColor="?attr/kitchenOnPrimaryContainer"
+                android:textSize="12sp"
+                app:backgroundTint="?attr/kitchenPrimaryContainer"
+                app:cornerRadius="12dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnScanBillToPantry"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:minHeight="40dp"
+                android:paddingHorizontal="14dp"
+                android:text="@string/receipt_scan_btn_short"
                 android:textColor="?attr/kitchenOnPrimaryContainer"
                 android:textSize="12sp"
                 app:backgroundTint="?attr/kitchenPrimaryContainer"
@@ -253,6 +354,20 @@
                 app:strokeColor="@color/error" />
         </LinearLayout>
     </HorizontalScrollView>
+
+    <TextView
+        android:id="@+id/txtStickyAisleHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/kitchenSurfaceTonal"
+        android:fontFamily="sans-serif-bold"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="6dp"
+        android:textColor="?attr/kitchenAccent"
+        android:textSize="12sp"
+        android:visibility="gone"
+        tools:text="Produce"
+        tools:visibility="visible" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvGroceryList"

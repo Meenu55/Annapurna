@@ -215,7 +215,7 @@ public class RecipeScalerUtilTest {
     @Test
     public void testSampleRecipeSeederProducesCompleteUniqueRecipes() {
         List<RecipeEntity> starters = SampleRecipeSeeder.createStarterRecipes();
-        assertEquals(8, starters.size());
+        assertEquals(58, starters.size());
         for (RecipeEntity recipe : starters) {
             assertFalse(recipe.getName().trim().isEmpty());
             assertFalse(recipe.getChef().trim().isEmpty());
