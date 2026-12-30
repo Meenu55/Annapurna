@@ -1,0 +1,6 @@
+Zepto Order Summary
+30/12/2026
+Tomatoes 500g ₹30.00
+Paneer 200g ₹90.00
+Net Payable: ₹120.00
+Promo Code Applied: SAVE20

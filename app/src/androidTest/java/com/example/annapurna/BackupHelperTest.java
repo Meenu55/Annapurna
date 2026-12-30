@@ -23,6 +23,7 @@ import java.util.zip.ZipOutputStream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(AndroidJUnit4.class)
@@ -53,6 +54,7 @@ public class BackupHelperTest {
         bundle.mealPlans.add(new MealPlanEntity("Monday", "Dinner", 1, "Dal Tadka"));
         bundle.groceryItems.add(new GroceryItemEntity("1 cup Toor Dal", "Dal Tadka"));
         bundle.pantryItems.add(new PantryItemEntity("Turmeric", "100g"));
+        bundle.stockThresholds.put(bundle.pantryItems.get(0), "125");
 
         String json = BackupHelper.serializeBackupBundleToJsonString(bundle);
         BackupHelper.BackupBundle restored = BackupHelper.parseBackupBundleFromJsonString(json);
@@ -80,6 +82,7 @@ public class BackupHelperTest {
         assertEquals(1, restored.pantryItems.size());
         assertEquals("Turmeric", restored.pantryItems.get(0).getName());
         assertEquals("100g", restored.pantryItems.get(0).getQuantity());
+        assertEquals("125", restored.stockThresholds.get(restored.pantryItems.get(0)));
     }
 
     @Test
@@ -170,5 +173,61 @@ public class BackupHelperTest {
         assertEquals(0, restored.recipes.size());
         File escapedFile = new File(tempFolder.getRoot(), "evil.txt");
         assertFalse(escapedFile.exists());
+    }
+
+    @Test
+    public void testJsonBackupRoundTripPreservesPantryExpiryDate() throws Exception {
+        // Non-round millis value (> Integer.MAX_VALUE) ensures full long precision.
+        long expiryMillis = 1893456000123L;
+
+        BackupHelper.BackupBundle bundle = new BackupHelper.BackupBundle();
+        bundle.pantryItems.add(new PantryItemEntity("Milk", "1L", expiryMillis));
+        bundle.pantryItems.add(new PantryItemEntity("Salt", "In Stock"));
+
+        String json = BackupHelper.serializeBackupBundleToJsonString(bundle);
+        BackupHelper.BackupBundle restored = BackupHelper.parseBackupBundleFromJsonString(json);
+
+        assertEquals(2, restored.pantryItems.size());
+
+        PantryItemEntity milk = restored.pantryItems.get(0);
+        assertEquals("Milk", milk.getName());
+        assertEquals("1L", milk.getQuantity());
+        assertEquals(Long.valueOf(expiryMillis), milk.getExpiryDateMillis());
+
+        PantryItemEntity salt = restored.pantryItems.get(1);
+        assertEquals("Salt", salt.getName());
+        assertEquals("In Stock", salt.getQuantity());
+        assertNull(salt.getExpiryDateMillis());
+    }
+
+    @Test
+    public void testPortableZipBackupRoundTripPreservesPantryExpiryDate() throws Exception {
+        long expiryMillis = 1893456000123L;
+
+        BackupHelper.BackupBundle bundle = new BackupHelper.BackupBundle();
+        bundle.pantryItems.add(new PantryItemEntity("Milk", "1L", expiryMillis));
+        bundle.pantryItems.add(new PantryItemEntity("Salt", "In Stock"));
+
+        File sourcePhotosDir = tempFolder.newFolder("pantry_src_photos");
+        ByteArrayOutputStream zipBuffer = new ByteArrayOutputStream();
+        assertTrue(BackupHelper.writeBackupZipToStream(zipBuffer, bundle, sourcePhotosDir));
+
+        File targetPhotosDir = tempFolder.newFolder("pantry_dst_photos");
+        BackupHelper.BackupBundle restored = BackupHelper.readBackupZipFromStream(
+                new ByteArrayInputStream(zipBuffer.toByteArray()),
+                targetPhotosDir
+        );
+
+        assertEquals(2, restored.pantryItems.size());
+
+        PantryItemEntity milk = restored.pantryItems.get(0);
+        assertEquals("Milk", milk.getName());
+        assertEquals("1L", milk.getQuantity());
+        assertEquals(Long.valueOf(expiryMillis), milk.getExpiryDateMillis());
+
+        PantryItemEntity salt = restored.pantryItems.get(1);
+        assertEquals("Salt", salt.getName());
+        assertEquals("In Stock", salt.getQuantity());
+        assertNull(salt.getExpiryDateMillis());
     }
 }

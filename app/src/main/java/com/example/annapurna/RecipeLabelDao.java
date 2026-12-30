@@ -51,6 +51,14 @@ public interface RecipeLabelDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     void insertCrossRefs(List<RecipeLabelCrossRef> crossRefs);
 
+    @Query("SELECT * FROM recipe_label_cross_ref WHERE recipeId = :recipeId")
+    List<RecipeLabelCrossRef> getCrossRefsForRecipe(int recipeId);
+
+    // A label removed while Undo was available must not be recreated.
+    @Query("INSERT OR IGNORE INTO recipe_label_cross_ref (recipeId, labelId) " +
+            "SELECT :recipeId, id FROM recipe_labels WHERE id = :labelId")
+    void restoreCrossRefIfLabelExists(int recipeId, int labelId);
+
     @Query("DELETE FROM recipe_label_cross_ref WHERE recipeId = :recipeId")
     void deleteCrossRefsForRecipe(int recipeId);
 

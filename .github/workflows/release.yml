@@ -165,6 +165,20 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Build Tracker Free FOSS APK (for IzzyOnDroid and F-Droid users)
+        run: |
+          set -euo pipefail
+          rm -rf app/build/outputs/apk/release
+          ./gradlew assembleRelease -Pfoss=true -PdisableAbiSplits --no-configuration-cache
+          shopt -s nullglob
+          foss_apk=(app/build/outputs/apk/release/*.apk)
+          if [ "${#foss_apk[@]}" -ne 1 ] || [ ! -s "${foss_apk[0]}" ]; then
+            echo "::error::Expected exactly one FOSS release APK, found ${#foss_apk[@]}."
+            exit 1
+          fi
+          cp "${foss_apk[0]}" release-assets/Annapurna-foss.apk
+          echo "Staged release-assets/Annapurna-foss.apk"
           (
             cd release-assets
             sha256sum ./*.apk | sed 's| \./| |' > SHA256SUMS.txt
@@ -185,6 +199,7 @@ jobs:
             ## Downloads
 
             - `Annapurna.apk` - universal APK, works on every supported device.
+            - `Annapurna-foss.apk` - tracker free FOSS universal APK (no ML Kit or Play Services, ideal for IzzyOnDroid and F-Droid users).
             - `Annapurna-arm64-v8a.apk` - smaller split for most modern phones.
             - `Annapurna-armeabi-v7a.apk` - smaller split for older 32-bit ARM devices.
             - `Annapurna-x86_64.apk` / `Annapurna-x86.apk` - splits for x86_64 / x86 devices and emulators.

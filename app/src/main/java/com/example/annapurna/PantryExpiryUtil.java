@@ -66,6 +66,17 @@ public final class PantryExpiryUtil {
                 && item.getExpiryDateMillis() < startOfDayMillis(nowMillis);
     }
 
+    /** Items whose expiry day has passed; items expiring today or without a date are left out. */
+    public static List<PantryItemEntity> selectExpiredItems(
+            List<PantryItemEntity> items, long nowMillis) {
+        List<PantryItemEntity> result = new ArrayList<>();
+        if (items == null) return result;
+        for (PantryItemEntity item : items) {
+            if (isExpired(item, nowMillis)) result.add(item);
+        }
+        return result;
+    }
+
     /**
      * Stable identity of one notification state for an item. The stage flips
      * from {@code soon} to {@code expired} once the expiry day has passed,

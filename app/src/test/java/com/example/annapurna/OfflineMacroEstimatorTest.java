@@ -3,7 +3,12 @@
 
 package com.example.annapurna;
 
+import android.content.Context;
+
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -15,6 +20,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+@RunWith(RobolectricTestRunner.class)
 public class OfflineMacroEstimatorTest {
 
     @Test
@@ -66,7 +72,15 @@ public class OfflineMacroEstimatorTest {
         assertTrue(est.caloriesPerServing > 150 && est.caloriesPerServing < 900);
         assertTrue(est.proteinPerServing > 15);
         assertFalse(est.unmatchedIngredients.isEmpty());
-        assertTrue(est.confidenceSummary().contains("Matched"));
+        assertTrue(est.matchedCount > 0);
+        Context context = RuntimeEnvironment.getApplication();
+        String expectedSummary = context.getResources().getQuantityString(
+                R.plurals.import_tools_macro_confidence_missing_plurals,
+                est.countedTotal,
+                est.matchedCount,
+                est.countedTotal,
+                String.join(", ", est.unmatchedIngredients));
+        assertEquals(expectedSummary, est.confidenceSummary(context));
     }
 
     @Test

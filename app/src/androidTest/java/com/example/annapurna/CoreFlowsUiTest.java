@@ -173,7 +173,9 @@ public class CoreFlowsUiTest {
                 waitForViewText(scenario, recipeName);
                 onView(withId(R.id.txtDetailTitle)).check(matches(withText(recipeName)));
 
-                onView(withId(R.id.btnCookingMode)).perform(scrollTo(), click());
+                onView(withId(R.id.btnCookingMode)).perform(scrollTo());
+                // Invoke click directly so slow software emulators do not trigger the long press tools menu.
+                scenario.onActivity(activity -> activity.findViewById(R.id.btnCookingMode).performClick());
                 onView(withId(R.id.cookingMode)).check(matches(isDisplayed()));
                 onView(withId(R.id.txtCookingStepBody))
                         .check(matches(withText(containsString("Heat the pan"))));

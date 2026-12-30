@@ -63,6 +63,38 @@ public class PantryExpiryUtilTest {
     }
 
     @Test
+    public void selectExpiredKeepsItemsExpiringTodayLaterOrWithoutADate() {
+        long now = startOfTodayPlusDays(0) + 12 * 60 * 60 * 1000L;
+        List<PantryItemEntity> expired = PantryExpiryUtil.selectExpiredItems(Arrays.asList(
+                item(1, "Milk", startOfTodayPlusDays(-1)),
+                item(2, "Curd", startOfTodayPlusDays(0)),
+                item(3, "Paneer", startOfTodayPlusDays(1)),
+                item(4, "Salt", null),
+                item(5, "Bread", startOfTodayPlusDays(-10))), now);
+
+        assertEquals(2, expired.size());
+        assertEquals("Milk", expired.get(0).getName());
+        assertEquals("Bread", expired.get(1).getName());
+    }
+
+    @Test
+    public void selectExpiredIncludesUnavailableItems() {
+        PantryItemEntity usedUp = item(1, "Milk", startOfTodayPlusDays(-1));
+        usedUp.setAvailable(false);
+
+        assertEquals(1, PantryExpiryUtil.selectExpiredItems(
+                Collections.singletonList(usedUp), System.currentTimeMillis()).size());
+    }
+
+    @Test
+    public void selectExpiredHandlesNullAndEmptyLists() {
+        long now = System.currentTimeMillis();
+        assertTrue(PantryExpiryUtil.selectExpiredItems(null, now).isEmpty());
+        assertTrue(PantryExpiryUtil.selectExpiredItems(
+                Collections.<PantryItemEntity>emptyList(), now).isEmpty());
+    }
+
+    @Test
     public void dedupeSkipsAlreadyNotifiedState() {
         long now = startOfTodayPlusDays(0) + 9 * 60 * 60 * 1000L;
         PantryItemEntity milk = item(1, "Milk", startOfTodayPlusDays(1));

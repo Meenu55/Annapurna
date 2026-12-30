@@ -136,15 +136,56 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
+     <!-- Recent Search Query Chips (shown when search box is empty and history exists) -->
+ <LinearLayout
+     android:id="@+id/layoutRecentSearches"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:layout_below="@id/cardSearch"
+     android:layout_marginBottom="4dp"
+     android:gravity="center_vertical"
+     android:orientation="horizontal"
+     android:paddingStart="16dp"
+     android:paddingEnd="8dp"
+     android:visibility="gone">
+
+     <HorizontalScrollView
+         android:layout_width="0dp"
+         android:layout_height="wrap_content"
+         android:layout_weight="1"
+         android:clipToPadding="false"
+         android:scrollbars="none">
+
+         <com.google.android.material.chip.ChipGroup
+             android:id="@+id/chipGroupRecentSearches"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+             app:chipSpacingHorizontal="8dp"
+             app:singleLine="true" />
+     </HorizontalScrollView>
+
+     <com.google.android.material.button.MaterialButton
+         android:id="@+id/btnClearRecentSearches"
+         style="@style/Widget.Material3.Button.TextButton"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:contentDescription="@string/desc_clear_recent_searches"
+         android:minWidth="48dp"
+         android:minHeight="48dp"
+         android:text="@string/action_clear_recent_searches" />
+ </LinearLayout>
+
     <!-- Horizontal Category Filter Chips -->
     <HorizontalScrollView
         android:id="@+id/scrollCategoryChips"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/cardSearch"
+        android:layout_below="@id/layoutRecentSearches"
         android:layout_marginBottom="4dp"
         android:clipToPadding="false"
+        android:fadingEdgeLength="24dp"
         android:paddingHorizontal="16dp"
+        android:requiresFadingEdge="horizontal"
         android:scrollbars="none">
 
         <com.google.android.material.chip.ChipGroup
@@ -268,10 +309,13 @@
         android:paddingEnd="8dp">
 
         <HorizontalScrollView
+            android:id="@+id/scrollLabelChips"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:clipToPadding="false"
+            android:fadingEdgeLength="24dp"
+            android:requiresFadingEdge="horizontal"
             android:scrollbars="none">
 
             <com.google.android.material.chip.ChipGroup
@@ -294,13 +338,58 @@
             android:textColor="?attr/kitchenAccent" />
     </LinearLayout>
 
+    <!-- Active filter summary pill & list density toggle -->
+    <LinearLayout
+        android:id="@+id/layoutFilterSummaryBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/layoutLabelFilters"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="2dp">
+
+        <TextView
+            android:id="@+id/txtActiveFilterBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_pill"
+            android:backgroundTint="?attr/kitchenPrimaryContainer"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="5dp"
+            android:textColor="?attr/kitchenOnPrimaryContainer"
+            android:textSize="12sp"
+            android:visibility="gone"
+            tools:text="2 filters active"
+            tools:visibility="visible" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/btnDensityToggle"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/home_density_toggle_desc"
+            android:padding="9dp"
+            android:src="@drawable/ic_sort"
+            app:tint="?attr/kitchenTextSecondary" />
+    </LinearLayout>
+
     <!-- Recipe list, plus the selected recipe card beside it on expanded windows. -->
     <LinearLayout
         android:id="@+id/layoutContent"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/bottomNavDivider"
-        android:layout_below="@id/layoutLabelFilters"
+        android:layout_below="@id/layoutFilterSummaryBar"
         android:baselineAligned="false"
         android:orientation="horizontal">
 
@@ -477,22 +566,45 @@
                     android:textColor="?attr/kitchenTextSecondary"
                     android:textSize="13sp" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnOpenFullRecipe"
-                    style="@style/Widget.Material3.Button"
+                <LinearLayout
+                    android:id="@+id/layoutDetailPaneActions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_alignParentBottom="true"
                     android:layout_marginTop="14dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="@string/action_open_full_recipe"
-                    android:visibility="gone"
-                    app:cornerRadius="14dp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDetailPaneCook"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="@string/detail_sticky_cook_now"
+                        android:textColor="?attr/kitchenOnPrimaryContainer"
+                        android:visibility="gone"
+                        app:backgroundTint="?attr/kitchenPrimaryContainer"
+                        app:cornerRadius="14dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnOpenFullRecipe"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/action_open_full_recipe"
+                        android:visibility="gone"
+                        app:cornerRadius="14dp" />
+                </LinearLayout>
 
                 <ScrollView
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_above="@id/btnOpenFullRecipe"
+                    android:layout_above="@id/layoutDetailPaneActions"
                     android:layout_below="@id/txtDetailPaneMeta"
                     android:layout_alignWithParentIfMissing="true"
                     android:layout_marginTop="14dp">
@@ -661,19 +773,15 @@
             android:orientation="vertical"
             android:paddingVertical="4dp">
 
-            <FrameLayout
-                android:layout_width="56dp"
-                android:layout_height="30dp">
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@null"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_grocery_list"
-                    app:tint="?attr/kitchenTextSecondary" />
-            </FrameLayout>
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="30dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_grocery_list"
+                app:tint="?attr/kitchenTextSecondary" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -701,19 +809,15 @@
             android:orientation="vertical"
             android:paddingVertical="4dp">
 
-            <FrameLayout
-                android:layout_width="56dp"
-                android:layout_height="30dp">
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@null"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_settings"
-                    app:tint="?attr/kitchenTextSecondary" />
-            </FrameLayout>
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="30dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_settings"
+                app:tint="?attr/kitchenTextSecondary" />
 
             <TextView
                 android:layout_width="wrap_content"

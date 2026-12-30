@@ -1,0 +1,4 @@
+Fresh Produce Weigh Slip
+ONION 0.845 kg @ 40.00 = 33.80
+POTATO 1.250 kg @ 32.00 = 40.00
+Total Amount: 73.80

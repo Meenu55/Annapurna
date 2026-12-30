@@ -29,6 +29,8 @@ val hasReleaseSigning = releaseStorePath != null
         && releaseKeyAlias != null
         && releaseKeyPassword != null
 
+val isFossBuild = project.findProperty("foss")?.toString()?.toBoolean() == true
+
 android {
     namespace = "com.example.annapurna"
     compileSdk = 37
@@ -37,8 +39,9 @@ android {
         applicationId = "io.github.shashanks1011.annapurna"
         minSdk = 24
         targetSdk = 37
-        versionCode = 35
-        versionName = "2.17.2"
+        versionCode = 36
+        versionName = "2.18.0"
+        buildConfigField("boolean", "IS_FOSS_BUILD", "$isFossBuild")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -86,6 +89,12 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+
+    sourceSets {
+        getByName("main") {
+            java.directories.add(if (isFossBuild) "src/foss/java" else "src/full/java")
+        }
     }
 
     // Per-ABI release splits plus a universal APK. The universal APK bundles
@@ -187,10 +196,13 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
 
-    // On-device translation of imported recipe metadata (no text leaves the device;
-    // language packs of roughly 30 MB download on demand over Wi-Fi)
-    implementation(libs.mlkit.translate)
-    implementation(libs.mlkit.language.id)
+    // Optional on-device ML Kit translation and receipt OCR.
+    // Excluded automatically when building with -Pfoss=true for F-Droid and IzzyOnDroid.
+    if (!isFossBuild) {
+        implementation(libs.mlkit.translate)
+        implementation(libs.mlkit.language.id)
+        implementation(libs.mlkit.text.recognition)
+    }
 
     // Glide for thumbnails and images
     implementation(libs.glide)

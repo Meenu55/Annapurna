@@ -3,6 +3,8 @@
 
 package com.example.annapurna;
 
+import android.content.Context;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -132,13 +134,26 @@ public final class OfflineMacroEstimator {
             this.cookingMethodNote = cookingMethodNote;
         }
 
-        public String confidenceSummary() {
-            if (countedTotal == 0) return "No countable ingredients found";
-            if (unmatchedIngredients.isEmpty()) {
-                return "Matched " + matchedCount + " of " + countedTotal + " ingredients";
+        public String confidenceSummary(Context context) {
+            if (context == null) {
+                return "";
             }
-            return "Matched " + matchedCount + " of " + countedTotal
-                    + " ingredients; missing: " + String.join(", ", unmatchedIngredients);
+
+            if (countedTotal == 0) {
+                return context.getString(
+                        R.string.import_tools_macro_confidence_no_ingredients);
+            }
+
+            if (unmatchedIngredients.isEmpty()) {
+                return context.getResources().getQuantityString(
+                        R.plurals.import_tools_macro_confidence_matched_plurals,
+                        countedTotal, matchedCount, countedTotal);
+            }
+
+            return context.getResources().getQuantityString(
+                    R.plurals.import_tools_macro_confidence_missing_plurals,
+                    countedTotal, matchedCount, countedTotal,
+                    String.join(", ", unmatchedIngredients));
         }
     }
 

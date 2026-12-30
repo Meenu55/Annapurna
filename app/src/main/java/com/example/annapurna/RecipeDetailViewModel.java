@@ -46,12 +46,12 @@ public class RecipeDetailViewModel extends AndroidViewModel {
 
     public void deleteRecipeWithSnapshot(
             RecipeEntity recipe,
-            RecipeRepository.MealPlanSnapshotCallback callback
+            RecipeRepository.DeletionCallback callback
     ) {
-        repository.deleteWithMealPlanSnapshot(recipe, callback);
+        repository.deleteWithSnapshot(recipe, callback);
     }
 
-    public void restoreRecipeWithMealPlans(RecipeEntity recipe, List<MealPlanEntity> mealPlans) {
-        repository.restoreRecipeWithMealPlans(recipe, mealPlans);
+    public void restoreDeletedRecipe(RecipeDeletionSnapshot snapshot) {
+        repository.restoreDeletedRecipe(snapshot);
     }
 }

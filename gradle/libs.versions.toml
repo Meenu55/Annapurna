@@ -24,6 +24,7 @@ glide = "5.0.10"
 robolectric = "4.18.1"
 mlkitTranslate = "17.0.3"
 mlkitLanguageId = "17.0.6"
+mlkitTextRecognition = "16.0.1"
 fastlaneScreengrab = "2.1.1"
 
 [libraries]
@@ -51,6 +52,7 @@ glide-compiler = { group = "com.github.bumptech.glide", name = "compiler", versi
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 mlkit-translate = { group = "com.google.mlkit", name = "translate", version.ref = "mlkitTranslate" }
 mlkit-language-id = { group = "com.google.mlkit", name = "language-id", version.ref = "mlkitLanguageId" }
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
 fastlane-screengrab = { group = "tools.fastlane", name = "screengrab", version.ref = "fastlaneScreengrab" }
 
 [plugins]

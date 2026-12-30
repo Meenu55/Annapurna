@@ -18,6 +18,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
@@ -29,6 +30,21 @@ public class RecipeAdapterTest {
     @Before
     public void setUp() {
         themedContext = new ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.Theme_Annapurna);
+    }
+
+    @Test
+    public void diffCallback_detectsVideoSourceChangeWithSamePath() {
+        String path = "https://youtu.be/abc123";
+        RecipeEntity original = new RecipeEntity("Chai", "Mom", "Beverages", path);
+        RecipeEntity updated = new RecipeEntity("Chai", "Mom", "Beverages", path);
+        original.setId(42);
+        updated.setId(42);
+        assertTrue(RecipeAdapter.DIFF_CALLBACK.areContentsTheSame(original, updated));
+
+        updated.setVideoSource(LinkParserUtil.SOURCE_YOUTUBE);
+
+        assertTrue(RecipeAdapter.DIFF_CALLBACK.areItemsTheSame(original, updated));
+        assertFalse(RecipeAdapter.DIFF_CALLBACK.areContentsTheSame(original, updated));
     }
 
     @Test

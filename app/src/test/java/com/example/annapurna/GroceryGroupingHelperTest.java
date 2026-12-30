@@ -10,6 +10,7 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class GroceryGroupingHelperTest {
@@ -19,6 +20,53 @@ public class GroceryGroupingHelperTest {
         item.setId(id);
         item.setPurchased(purchased);
         return item;
+    }
+
+    @Test
+    public void categorySort_keepsPurchasedLastAndSortsNamesWithinEachAisle() {
+        GroceryItemEntity purchased = item(1, "Onion", true);
+        GroceryItemEntity milk = item(2, "Milk", false);
+        GroceryItemEntity tomato = item(3, "Tomato", false);
+        GroceryItemEntity garlic = item(4, " garlic", false);
+        GroceryItemEntity general = item(5, "Soap", false);
+        GroceryItemEntity rice = item(6, "Rice", false);
+        GroceryItemEntity salt = item(7, "Salt", false);
+        List<GroceryItemEntity> items = Arrays.asList(purchased, milk, tomato, garlic, general, rice, salt);
+
+        List<GroceryItemEntity> sorted = GroceryGroupingHelper.sortGroceryItems(
+                items, GroceryGroupingHelper.SORT_CATEGORY);
+
+        assertEquals(Arrays.asList(garlic, tomato, milk, salt, rice, general, purchased), sorted);
+        assertEquals(purchased, items.get(0));
+        assertEquals(Arrays.asList(" garlic", "Tomato", "Milk", "Salt", "Rice", "Soap"),
+                GroceryGroupingHelper.unpurchasedNames(sorted));
+    }
+
+    @Test
+    public void categoryHeadings_onlyAppearOnFirstVisibleItemInEachPurchaseGroup() {
+        GroceryItemEntity milk = item(1, "Milk", false);
+        GroceryItemEntity butter = item(2, "Butter", false);
+        GroceryItemEntity cheese = item(3, "Cheese", true);
+        List<GroceryItemEntity> items = Arrays.asList(milk, butter, cheese);
+        List<GroceryGroupingHelper.Row> rows = GroceryGroupingHelper.displayRows(
+                items, GroceryGroupingHelper.SORT_CATEGORY);
+        assertEquals(3, rows.size());
+        assertEquals("Dairy", rows.get(0).heading);
+        assertNull(rows.get(1).heading);
+        assertTrue(rows.get(2).item.isPurchased());
+        assertEquals("Dairy", rows.get(2).heading);
+
+        rows = GroceryGroupingHelper.displayRows(Arrays.asList(milk, cheese),
+                GroceryGroupingHelper.SORT_CATEGORY);
+        assertEquals("Dairy", rows.get(0).heading);
+        assertEquals("Dairy", rows.get(1).heading);
+        assertTrue(GroceryGroupingHelper.displayRows(Collections.emptyList(),
+                GroceryGroupingHelper.SORT_CATEGORY).isEmpty());
+        for (int mode : new int[]{GroceryGroupingHelper.SORT_DEFAULT, GroceryGroupingHelper.SORT_AZ}) {
+            for (GroceryGroupingHelper.Row row : GroceryGroupingHelper.displayRows(items, mode)) {
+                assertNull(row.heading);
+            }
+        }
     }
 
     @Test

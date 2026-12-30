@@ -27,6 +27,8 @@ public class ThemeHelper {
     public static final String KEY_SORT_MODE = "key_sort_mode";
     public static final String KEY_TRANSLATE_IMPORTS = "translate_imports_to_english";
     public static final String KEY_PANTRY_EXPIRY_NOTIFICATIONS = "pantry_expiry_notifications";
+    public static final String KEY_INCLUDE_SOURCE_LINK_IN_TEXT_SHARE =
+            "include_source_link_in_text_share";
     public static final String KEY_SETTINGS_SCROLL_Y = "settings_last_scroll_y";
 
     public static final int APPEARANCE_LIGHT = 0;
@@ -137,6 +139,17 @@ public class ThemeHelper {
 
     public static void setTranslateImportsEnabled(Context context, boolean enabled) {
         getPrefs(context).edit().putBoolean(KEY_TRANSLATE_IMPORTS, enabled).apply();
+    }
+
+    /** Whether plain-text recipe sharing includes an external source link (default on). */
+    public static boolean isIncludeSourceLinkInTextShareEnabled(Context context) {
+        return getPrefs(context).getBoolean(KEY_INCLUDE_SOURCE_LINK_IN_TEXT_SHARE, true);
+    }
+
+    public static void setIncludeSourceLinkInTextShareEnabled(Context context, boolean enabled) {
+        getPrefs(context).edit()
+                .putBoolean(KEY_INCLUDE_SOURCE_LINK_IN_TEXT_SHARE, enabled)
+                .apply();
     }
 
     /** Whether pantry items expiring soon raise a notification (default off). */

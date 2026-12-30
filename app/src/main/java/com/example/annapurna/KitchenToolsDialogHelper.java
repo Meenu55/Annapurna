@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Shashank Singh
+// Copyright (c) 2026 Shashank Singh 
 // SPDX-License-Identifier: MIT
 
 package com.example.annapurna;
@@ -15,6 +15,7 @@ import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
+import androidx.annotation.Nullable;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -74,7 +75,16 @@ public final class KitchenToolsDialogHelper {
                 activity.getString(R.string.kitchen_tools_opt_leftovers),
                 activity.getString(R.string.kitchen_tools_opt_vrat_mild),
                 activity.getString(R.string.kitchen_tools_opt_time_breakdown),
-                activity.getString(R.string.kitchen_tools_opt_step_note)
+                activity.getString(R.string.kitchen_tools_opt_step_note),
+                activity.getString(R.string.kitchen_tools_opt_flavor_rescue),
+                activity.getString(R.string.kitchen_tools_opt_temp_chart),
+                activity.getString(R.string.kitchen_tools_opt_garnish),
+                activity.getString(R.string.kitchen_tools_opt_math_guides),
+                activity.getString(R.string.kitchen_tools_opt_pairings),
+                activity.getString(R.string.smart_hub_title),
+                activity.getString(R.string.kitchen_tools_opt_suite_hub),
+                activity.getString(R.string.smart_lab_title),
+                activity.getString(R.string.gym_hub_title)
         };
         new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.kitchen_tools_group_cooking)
@@ -104,6 +114,33 @@ public final class KitchenToolsDialogHelper {
                         case 7:
                             showStepApplianceNoteDialog(activity, recipe, currentStepIndex);
                             break;
+                        case 8:
+                            showFlavorRescuePicker(activity);
+                            break;
+                        case 9:
+                            showTempReferenceDialog(activity);
+                            break;
+                        case 10:
+                            showGarnishChecklistDialog(activity, recipe);
+                            break;
+                        case 11:
+                            showKitchenMathGuidesDialog(activity);
+                            break;
+                        case 12:
+                            showPairingsDialog(activity, recipe);
+                            break;
+                        case 13:
+                            SmartIntelligenceDialogHelper.showHub(activity, recipe, currentStepIndex);
+                            break;
+                        case 14:
+                            showKitchenSuiteHubDialog(activity, recipe);
+                            break;
+                        case 15:
+                            SmartLabDialogHelper.showRecipeLabMenu(activity, recipe, currentStepIndex);
+                            break;
+                        case 16:
+                            GymCompanionDialogHelper.showRecipeGymMenu(activity, recipe);
+                            break;
                         default:
                             break;
                     }
@@ -117,7 +154,8 @@ public final class KitchenToolsDialogHelper {
                 activity.getString(R.string.kitchen_tools_opt_dietary_plate),
                 activity.getString(R.string.kitchen_tools_opt_portion_calc),
                 activity.getString(R.string.kitchen_tools_opt_hydration),
-                activity.getString(R.string.kitchen_tools_opt_seasons)
+                activity.getString(R.string.kitchen_tools_opt_seasons),
+                activity.getString(R.string.gym_hub_title)
         };
         new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.kitchen_tools_group_nutrition)
@@ -134,6 +172,9 @@ public final class KitchenToolsDialogHelper {
                             break;
                         case 3:
                             showSeasonsAndMilestonesDialog(activity);
+                            break;
+                        case 4:
+                            GymCompanionDialogHelper.showRecipeGymMenu(activity, recipe);
                             break;
                         default:
                             break;
@@ -472,6 +513,7 @@ public final class KitchenToolsDialogHelper {
             Activity activity, RecipeEntity recipe, int currentServings) {
         CharSequence[] choices = new CharSequence[] {
                 activity.getString(R.string.kitchen_tools_print_single),
+                activity.getString(R.string.kitchen_tools_print_mono),
                 activity.getString(R.string.kitchen_tools_print_cookbook)
         };
         new MaterialAlertDialogBuilder(activity)
@@ -479,6 +521,8 @@ public final class KitchenToolsDialogHelper {
                 .setItems(choices, (d, which) -> {
                     if (which == 0) {
                         RecipePrintHelper.printRecipe(activity, recipe, currentServings);
+                    } else if (which == 1) {
+                        RecipePrintHelper.printMonochromeRecipe(activity, recipe, currentServings);
                     } else {
                         printMiniCookbook(activity, recipe);
                     }
@@ -726,5 +770,297 @@ public final class KitchenToolsDialogHelper {
                 }
             });
         });
+    }
+
+    private static void showFlavorRescuePicker(Context context) {
+        final String[] keys = new String[] { "salty", "spicy", "sour", "thin", "burnt" };
+        CharSequence[] labels = new CharSequence[] {
+                context.getString(R.string.kitchen_tools_rescue_salty),
+                context.getString(R.string.kitchen_tools_rescue_spicy),
+                context.getString(R.string.kitchen_tools_rescue_sour),
+                context.getString(R.string.kitchen_tools_rescue_thin),
+                context.getString(R.string.kitchen_tools_rescue_burnt)
+        };
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.kitchen_tools_opt_flavor_rescue)
+                .setItems(labels, (d, which) -> {
+                    List<String> tips = CookingCraftAndPantryUtil.findFlavorRescueTips(keys[which]);
+                    new MaterialAlertDialogBuilder(context)
+                            .setTitle(labels[which])
+                            .setMessage(TextUtils.join("\n* ", prefixFirst(tips)))
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private static void showTempReferenceDialog(Context context) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(context.getString(R.string.kitchen_tools_temp_oils_header)).append("\n");
+        for (String line : CookingCraftAndPantryUtil.OIL_SMOKE_POINTS) {
+            sb.append("* ").append(line).append("\n");
+        }
+        sb.append("\n").append(context.getString(R.string.kitchen_tools_temp_sugar_header)).append("\n");
+        for (String line : CookingCraftAndPantryUtil.SUGAR_STAGES) {
+            sb.append("* ").append(line).append("\n");
+        }
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.kitchen_tools_opt_temp_chart)
+                .setMessage(sb.toString().trim())
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    private static void showGarnishChecklistDialog(Context context, RecipeEntity recipe) {
+        List<String> garnishes = CookingCraftAndPantryUtil.extractGarnishChecklist(recipe.getIngredients());
+        String msg = garnishes.isEmpty()
+                ? context.getString(R.string.kitchen_tools_garnish_none)
+                : TextUtils.join("\n* ", prefixFirst(garnishes));
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.kitchen_tools_opt_garnish)
+                .setMessage(msg)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    private static void showKitchenMathGuidesDialog(Context context) {
+        KitchenMathAndGuidesUtil.DoughHydrationResult dough =
+                KitchenMathAndGuidesUtil.calculateDoughHydration(500, 325, 10, 100);
+        KitchenMathAndGuidesUtil.OvenAirFryerResult af =
+                KitchenMathAndGuidesUtil.convertOvenToAirFryer(200, 20);
+        KitchenMathAndGuidesUtil.BrewRatioResult chai =
+                KitchenMathAndGuidesUtil.calculateChaiRatio(2);
+        String body = dough.summaryText() + " (500g flour sample)\n\n"
+                + String.format(Locale.ROOT, "200 C / 20m oven -> %d C / %dm air fryer\n", af.tempC, af.minutes)
+                + KitchenMathAndGuidesUtil.adaptWhistlesToElectricAndPot(3) + "\n\n"
+                + String.format(Locale.ROOT, "2 cups chai: %d ml water, %d ml milk, %.0f tsp tea, %.0f tsp sugar\n\n",
+                        chai.waterMl, chai.milkMl, chai.teaOrCoffeeTsp, chai.sugarTsp)
+                + "Egg presets:\n* " + TextUtils.join("\n* ", KitchenMathAndGuidesUtil.EGG_TIMING_PRESETS) + "\n\n"
+                + "Rice and grain ratios:\n* " + TextUtils.join("\n* ", KitchenMathAndGuidesUtil.GRAIN_WATER_RATIOS);
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.kitchen_tools_opt_math_guides)
+                .setMessage(body)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    private static void showKitchenSuiteHubDialog(Activity activity, RecipeEntity recipe) {
+        HostingPrepAndJournalUtil.GuestMenuQuantities guests =
+                HostingPrepAndJournalUtil.calculateGuestPartyQuantities(10, 0);
+        int month = Calendar.getInstance().get(Calendar.MONTH) + 1;
+        String seasonal = TextUtils.join(", ", ZeroWasteAndSeasonalUtil.getSeasonalProduceForMonth(month));
+        String spices = KitchenProblemSolversUtil.formatSpiceBlend("Garam Masala", 100.0);
+        String journalList = TextUtils.join("\n* ", HostingPrepAndJournalUtil.loadJournalEntries(activity, recipe.getId()));
+        String summary = activity.getString(R.string.kitchen_suite_oil_and_rescue) + "\n"
+                + KitchenProblemSolversUtil.OIL_SMOKE_POINTS_GUIDE + "\n\n"
+                + "Garam Masala (100g):\n" + spices + "\n\n"
+                + "Hosting 10 adults: " + guests.rotis + " rotis, " + guests.riceCups + " cups rice, "
+                + guests.paneerGrams + "g paneer, " + guests.dalGrams + "g dal\n\n"
+                + "Peak seasonal produce: " + seasonal
+                + (journalList.isEmpty() ? "" : "\n\nJournal notes:\n* " + journalList);
+
+        android.widget.EditText noteInput = new android.widget.EditText(activity);
+        noteInput.setHint(R.string.kitchen_suite_journal_hint);
+        int pad = Math.round(UiPolishHelper.dpToPx(activity, 16));
+        android.widget.LinearLayout container = new android.widget.LinearLayout(activity);
+        container.setOrientation(android.widget.LinearLayout.VERTICAL);
+        container.setPadding(pad, 0, pad, 0);
+        container.addView(noteInput);
+
+        new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.kitchen_tools_opt_suite_hub)
+                .setMessage(summary)
+                .setView(container)
+                .setPositiveButton(R.string.action_save, (d, w) -> {
+                    String note = noteInput.getText() != null ? noteInput.getText().toString().trim() : "";
+                    if (!note.isEmpty()) {
+                        HostingPrepAndJournalUtil.addJournalEntry(
+                                activity, recipe.getId(), note, System.currentTimeMillis());
+                        Toast.makeText(activity, R.string.kitchen_suite_journal_saved, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(android.R.string.ok, null)
+                .show();
+    }
+
+    public static void showPairingsDialog(Activity activity, RecipeEntity recipe) {
+        if (!(activity.getApplication() instanceof AnnapurnaApp)) {
+            renderPairingsList(activity, SmartPairingAndSwapUtil.suggestPairings(recipe, null));
+            return;
+        }
+        ((AnnapurnaApp) activity.getApplication()).getDiskIOExecutor().execute(() -> {
+            List<RecipeEntity> vault = AppDatabase.getInstance(activity.getApplicationContext())
+                    .recipeDao().getAllRecipesList();
+            List<SmartPairingAndSwapUtil.PairingSuggestion> suggestions =
+                    SmartPairingAndSwapUtil.suggestPairings(recipe, vault);
+            activity.runOnUiThread(() -> {
+                if (!activity.isFinishing() && !activity.isDestroyed()) {
+                    renderPairingsList(activity, suggestions);
+                }
+            });
+        });
+    }
+
+    private static void renderPairingsList(
+            Activity activity, List<SmartPairingAndSwapUtil.PairingSuggestion> suggestions) {
+        if (suggestions.isEmpty()) {
+            new MaterialAlertDialogBuilder(activity)
+                    .setTitle(R.string.kitchen_tools_opt_pairings)
+                    .setMessage(R.string.pairing_empty_message)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
+        CharSequence[] items = new CharSequence[suggestions.size()];
+        for (int i = 0; i < suggestions.size(); i++) {
+            SmartPairingAndSwapUtil.PairingSuggestion s = suggestions.get(i);
+            String title = s.isInVault()
+                    ? activity.getString(R.string.pairing_in_vault_label, s.matchedRecipeName, s.category)
+                    : activity.getString(R.string.pairing_idea_label, s.label, s.category);
+            items[i] = title + "\n" + s.reason;
+        }
+        new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.kitchen_tools_opt_pairings)
+                .setItems(items, (dialog, which) -> {
+                    SmartPairingAndSwapUtil.PairingSuggestion picked = suggestions.get(which);
+                    if (picked.isInVault()) {
+                        Intent intent = new Intent(activity, RecipeDetailActivity.class);
+                        intent.putExtra(RecipeDetailActivity.EXTRA_RECIPE_ID, picked.matchedRecipeId);
+                        activity.startActivity(intent);
+                    }
+                })
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    public static void showGrainSwapsDialog(Context context, RecipeEntity recipe) {
+        List<SmartPairingAndSwapUtil.GrainSwap> matched =
+                SmartPairingAndSwapUtil.findMatchingGrainSwaps(recipe != null ? recipe.getIngredients() : "");
+        List<SmartPairingAndSwapUtil.GrainSwap> display =
+                matched.isEmpty() ? SmartPairingAndSwapUtil.getAllGrainSwaps() : matched;
+        StringBuilder sb = new StringBuilder();
+        if (!matched.isEmpty()) {
+            sb.append(context.getString(R.string.grain_swap_matched_header)).append("\n\n");
+        }
+        for (SmartPairingAndSwapUtil.GrainSwap swap : display) {
+            sb.append("* ").append(swap.baseItem).append(" -> ").append(swap.swapOption).append("\n");
+            sb.append("  ").append(swap.ratioNote).append(". ").append(swap.hydrationAdjustment).append("\n");
+            sb.append("  ").append(swap.textureNote).append("\n\n");
+        }
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.kitchen_tools_opt_grain_swaps)
+                .setMessage(sb.toString().trim())
+                .setPositiveButton(android.R.string.ok, null);
+        if (!matched.isEmpty()) {
+            builder.setNeutralButton(R.string.grain_swap_show_all, (d, w) -> {
+                StringBuilder all = new StringBuilder();
+                for (SmartPairingAndSwapUtil.GrainSwap swap : SmartPairingAndSwapUtil.getAllGrainSwaps()) {
+                    all.append("* ").append(swap.baseItem).append(" -> ").append(swap.swapOption).append("\n");
+                    all.append("  ").append(swap.ratioNote).append(". ").append(swap.hydrationAdjustment).append("\n");
+                    all.append("  ").append(swap.textureNote).append("\n\n");
+                }
+                new MaterialAlertDialogBuilder(context)
+                        .setTitle(R.string.kitchen_tools_opt_grain_swaps)
+                        .setMessage(all.toString().trim())
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+            });
+        }
+        builder.show();
+    }
+
+    public static void showRestaurantComparisonDialog(
+            Activity activity, RecipeEntity recipe, @Nullable Runnable onSaved) {
+        int times = Math.max(1, recipe.getCookCount());
+        SmartPairingAndSwapUtil.RestaurantComparison existing =
+                SmartPairingAndSwapUtil.loadComparison(activity, recipe.getId(), times);
+        int homeCal = 0;
+        if (recipe.getCalories() != null && !recipe.getCalories().trim().isEmpty()) {
+            try {
+                homeCal = (int) Math.round(Double.parseDouble(recipe.getCalories().trim()));
+            } catch (NumberFormatException ignored) {
+                // Keep 0 when stored calories cannot be parsed as a number.
+            }
+        }
+        android.widget.LinearLayout box = new android.widget.LinearLayout(activity);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = Math.round(18 * activity.getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+
+        if (existing != null) {
+            SmartPairingAndSwapUtil.ComparisonSummary s =
+                    SmartPairingAndSwapUtil.computeComparisonSummary(homeCal, existing);
+            android.widget.TextView summaryView = new android.widget.TextView(activity);
+            summaryView.setText(activity.getString(
+                    R.string.restaurant_compare_summary_format,
+                    s.caloriesSavedPerServing,
+                    s.caloriesSavedPercent,
+                    String.format(Locale.ROOT, "%.0f", s.moneySavedPerServing),
+                    s.totalCaloriesSaved,
+                    String.format(Locale.ROOT, "%.0f", s.totalMoneySaved)));
+            summaryView.setPadding(0, 0, 0, pad / 2);
+            box.addView(summaryView);
+        }
+
+        EditText etCal = new EditText(activity);
+        etCal.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        etCal.setHint(R.string.restaurant_compare_cal_hint);
+        if (existing != null && existing.restaurantCalories > 0) {
+            etCal.setText(String.valueOf(existing.restaurantCalories));
+        }
+        box.addView(etCal);
+
+        EditText etRestPrice = new EditText(activity);
+        etRestPrice.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        etRestPrice.setHint(R.string.restaurant_compare_price_hint);
+        if (existing != null && existing.restaurantPrice > 0) {
+            etRestPrice.setText(String.format(Locale.ROOT, "%.0f", existing.restaurantPrice));
+        }
+        box.addView(etRestPrice);
+
+        EditText etHomePrice = new EditText(activity);
+        etHomePrice.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        etHomePrice.setHint(R.string.restaurant_compare_home_price_hint);
+        if (existing != null && existing.homemadePrice > 0) {
+            etHomePrice.setText(String.format(Locale.ROOT, "%.0f", existing.homemadePrice));
+        }
+        box.addView(etHomePrice);
+
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.kitchen_tools_opt_restaurant_compare)
+                .setView(box)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    int rCal = parseSafeInt(etCal.getText().toString());
+                    double rPrice = parseSafeDouble(etRestPrice.getText().toString());
+                    double hPrice = parseSafeDouble(etHomePrice.getText().toString());
+                    if (rCal <= 0 && rPrice <= 0) {
+                        SmartPairingAndSwapUtil.clearComparison(activity, recipe.getId());
+                    } else {
+                        SmartPairingAndSwapUtil.saveComparison(
+                                activity,
+                                new SmartPairingAndSwapUtil.RestaurantComparison(
+                                        recipe.getId(), rCal, rPrice, hPrice, times));
+                    }
+                    Toast.makeText(activity, R.string.restaurant_compare_saved, Toast.LENGTH_SHORT).show();
+                    if (onSaved != null) onSaved.run();
+                })
+                .setNegativeButton(android.R.string.cancel, null);
+        if (existing != null) {
+            builder.setNeutralButton(R.string.action_remove, (d, w) -> {
+                SmartPairingAndSwapUtil.clearComparison(activity, recipe.getId());
+                if (onSaved != null) onSaved.run();
+            });
+        }
+        builder.show();
+    }
+
+    private static int parseSafeInt(String s) {
+        try { return Integer.parseInt(s.trim()); } catch (Exception e) { return 0; }
+    }
+    private static double parseSafeDouble(String s) {
+        try { return Double.parseDouble(s.trim()); } catch (Exception e) { return 0; }
     }
 }

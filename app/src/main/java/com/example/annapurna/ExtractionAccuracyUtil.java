@@ -467,4 +467,11 @@ public final class ExtractionAccuracyUtil {
         }
         return sb.toString().replaceAll("\\s+", " ").trim();
     }
+
+    /** Cross checks extracted calories against Atwater macro energy (4C + 4P + 9F). */
+    public static SmartPantryAndNutritionBrainUtil.AtwaterAudit checkAtwaterConsistency(
+            double statedCalories, double proteinG, double carbsG, double fatG) {
+        return SmartPantryAndNutritionBrainUtil.auditAtwaterEnergy(
+                statedCalories, proteinG, carbsG, fatG);
+    }
 }

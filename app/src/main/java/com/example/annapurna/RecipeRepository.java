@@ -11,15 +11,14 @@ import android.os.Looper;
 import androidx.lifecycle.LiveData;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class RecipeRepository {
 
-    public interface MealPlanSnapshotCallback {
-        void onDeleted(List<MealPlanEntity> affectedMealPlans);
+    public interface DeletionCallback {
+        void onDeleted(RecipeDeletionSnapshot snapshot);
     }
 
     public interface DuplicateRecipeCallback {
@@ -188,25 +187,19 @@ public class RecipeRepository {
         });
     }
 
-    public void deleteWithMealPlanSnapshot(RecipeEntity recipe, MealPlanSnapshotCallback callback) {
+    public void deleteWithSnapshot(RecipeEntity recipe, DeletionCallback callback) {
         executorService.execute(() -> {
-            List<MealPlanEntity> affected = mealPlanDao.getMealPlansByRecipeId(recipe.getId());
-            mealPlanDao.deleteMealPlansByRecipeId(recipe.getId());
-            recipeDao.deleteRecipe(recipe);
+            RecipeDeletionSnapshot snapshot = RecipeDeletionSnapshot.captureAndDelete(db, recipe);
             TodayMealWidgetProvider.sendRefreshBroadcast(appContext);
             if (callback != null) {
-                List<MealPlanEntity> safeList = affected != null ? affected : Collections.emptyList();
-                mainHandler.post(() -> callback.onDeleted(safeList));
+                mainHandler.post(() -> callback.onDeleted(snapshot));
             }
         });
     }
 
-    public void restoreRecipeWithMealPlans(RecipeEntity recipe, List<MealPlanEntity> mealPlans) {
+    public void restoreDeletedRecipe(RecipeDeletionSnapshot snapshot) {
         executorService.execute(() -> {
-            recipeDao.insertRecipe(recipe);
-            if (mealPlans != null && !mealPlans.isEmpty()) {
-                mealPlanDao.insertMealPlans(mealPlans);
-            }
+            snapshot.restore(db);
             TodayMealWidgetProvider.sendRefreshBroadcast(appContext);
         });
     }

@@ -488,9 +488,15 @@ public class RecipeMediaController {
         if (previewSource != null && !previewSource.isEmpty()) {
             binding.imgRecipeHero.setVisibility(View.VISIBLE);
             if (isLocalVideoMode) {
-                Glide.with(activity).load(Uri.parse(previewSource)).into(binding.imgRecipeHero);
+                Glide.with(activity).load(Uri.parse(previewSource))
+                        .placeholder(RecipeImagePlaceholder.create(binding.imgRecipeHero))
+                        .error(RecipeImagePlaceholder.create(binding.imgRecipeHero))
+                        .into(binding.imgRecipeHero);
             } else {
-                Glide.with(activity).load(previewSource).into(binding.imgRecipeHero);
+                Glide.with(activity).load(SampleRecipeImages.resolveGlideModel(previewSource))
+                        .placeholder(RecipeImagePlaceholder.create(binding.imgRecipeHero))
+                        .error(RecipeImagePlaceholder.create(binding.imgRecipeHero))
+                        .into(binding.imgRecipeHero);
             }
         } else {
             binding.imgRecipeHero.setVisibility(View.GONE);
@@ -509,7 +515,10 @@ public class RecipeMediaController {
         if (thumbUrl != null && !thumbUrl.isEmpty()) {
             binding.videoContainer.setVisibility(View.VISIBLE);
             binding.imgRecipeHero.setVisibility(View.VISIBLE);
-            Glide.with(activity).load(thumbUrl).into(binding.imgRecipeHero);
+            Glide.with(activity).load(SampleRecipeImages.resolveGlideModel(thumbUrl))
+                    .placeholder(RecipeImagePlaceholder.create(binding.imgRecipeHero))
+                    .error(RecipeImagePlaceholder.create(binding.imgRecipeHero))
+                    .into(binding.imgRecipeHero);
         } else {
             binding.imgRecipeHero.setVisibility(View.GONE);
             binding.videoContainer.setVisibility(View.GONE);

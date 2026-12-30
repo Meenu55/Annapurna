@@ -3,9 +3,7 @@
 
 package com.example.annapurna;
 
-import android.Manifest;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,7 +16,6 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 
 import com.example.annapurna.databinding.ActivitySettingsBinding;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -44,6 +41,7 @@ public class SettingsActivity extends BaseActivity {
 
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                NotificationPermissionHelper.onPermissionResult(this, Boolean.TRUE.equals(granted));
                 // Optional: the launch-time reminder dialog still works if denied.
             });
 
@@ -59,7 +57,9 @@ public class SettingsActivity extends BaseActivity {
 
     private final ActivityResultLauncher<String> pantryExpiryPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
-                if (Boolean.TRUE.equals(isGranted)) {
+                boolean granted = Boolean.TRUE.equals(isGranted);
+                NotificationPermissionHelper.onPermissionResult(this, granted);
+                if (granted) {
                     diskExecutor.execute(
                             () -> PantryExpiryNotifier.checkAndNotify(getApplicationContext()));
                 }
@@ -87,6 +87,7 @@ public class SettingsActivity extends BaseActivity {
         setSelectedLanguageRadio();
         setSelectedAppearanceRadio();
         setSelectedThemeRadio();
+        binding.btnChooseLanguageDialog.setOnClickListener(v -> showLanguagePickerDialog());
 
         binding.switchCookingMode.setChecked(ThemeHelper.isCookingModeEnabled(this));
         binding.switchCookingMode.setOnCheckedChangeListener((btn, isChecked) ->
@@ -98,17 +99,21 @@ public class SettingsActivity extends BaseActivity {
                 ThemeHelper.setTranslateImportsEnabled(this, isChecked)
         );
 
+        binding.switchIncludeSourceLink.setChecked(
+                ThemeHelper.isIncludeSourceLinkInTextShareEnabled(this));
+        binding.switchIncludeSourceLink.setOnCheckedChangeListener((btn, isChecked) ->
+                ThemeHelper.setIncludeSourceLinkInTextShareEnabled(this, isChecked));
+
+
         binding.switchPantryExpiryNotifications.setChecked(
                 ThemeHelper.isPantryExpiryNotificationsEnabled(this));
         binding.switchPantryExpiryNotifications.setOnCheckedChangeListener((btn, isChecked) -> {
             ThemeHelper.setPantryExpiryNotificationsEnabled(this, isChecked);
             if (isChecked) {
                 PantryExpiryNotifier.schedulePeriodicCheck(this);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                        && ContextCompat.checkSelfPermission(
-                                this, Manifest.permission.POST_NOTIFICATIONS)
-                        != PackageManager.PERMISSION_GRANTED) {
-                    requestNotificationPermissionWithRationale(pantryExpiryPermissionLauncher);
+                if (!NotificationPermissionHelper.isPermissionGranted(this)) {
+                    NotificationPermissionHelper.requestIfNeeded(
+                            this, pantryExpiryPermissionLauncher);
                 } else {
                     diskExecutor.execute(
                             () -> PantryExpiryNotifier.checkAndNotify(getApplicationContext()));
@@ -133,6 +138,20 @@ public class SettingsActivity extends BaseActivity {
         binding.btnAboutUs.setOnClickListener(v -> startActivity(new Intent(SettingsActivity.this, AboutActivity.class)));
         binding.btnCheckUpdates.setOnClickListener(v -> performUpdateCheck());
         binding.txtAppVersion.setText(getString(R.string.version_label, BuildConfig.VERSION_NAME));
+        binding.txtAppVersion.setOnLongClickListener(v -> {
+            showStorageBreakdownDialog();
+            return true;
+        });
+    }
+
+    private void showStorageBreakdownDialog() {
+        ReliabilityAndStorageUtil.StorageBreakdown info =
+                ReliabilityAndStorageUtil.computeStorageBreakdown(this);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.settings_storage_breakdown_title)
+                .setMessage(info.summaryText())
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private void performUpdateCheck() {
@@ -295,6 +314,43 @@ public class SettingsActivity extends BaseActivity {
         else if (LanguageHelper.LANGUAGE_ENGLISH.equals(savedLanguage)) activeId = R.id.rbLanguageEnglish;
         setRadioCheckedNoAnim(binding.rgLanguage, activeId);
         binding.rgLanguage.setOnCheckedChangeListener(languageChangeListener);
+    }
+
+    private void showLanguagePickerDialog() {
+        String[] labels = new String[]{
+                getString(R.string.language_system),
+                getString(R.string.language_english),
+                getString(R.string.language_hindi),
+                getString(R.string.language_marathi),
+                getString(R.string.language_gujarati),
+                getString(R.string.language_tamil),
+                getString(R.string.language_bengali)
+        };
+        int[] radioIds = new int[]{
+                R.id.rbLanguageSystem,
+                R.id.rbLanguageEnglish,
+                R.id.rbLanguageHindi,
+                R.id.rbLanguageMarathi,
+                R.id.rbLanguageGujarati,
+                R.id.rbLanguageTamil,
+                R.id.rbLanguageBengali
+        };
+        int checkedId = binding.rgLanguage.getCheckedRadioButtonId();
+        int checkedIdx = 0;
+        for (int i = 0; i < radioIds.length; i++) {
+            if (radioIds[i] == checkedId) {
+                checkedIdx = i;
+                break;
+            }
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.settings_choose_language)
+                .setSingleChoiceItems(labels, checkedIdx, (dialog, which) -> {
+                    dialog.dismiss();
+                    binding.rgLanguage.check(radioIds[which]);
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
     }
 
     private void setSelectedAppearanceRadio() {
@@ -491,26 +547,7 @@ public class SettingsActivity extends BaseActivity {
     }
 
     private void requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            requestNotificationPermissionWithRationale(notificationPermissionLauncher);
-        }
-    }
-
-    private void requestNotificationPermissionWithRationale(ActivityResultLauncher<String> launcher) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
-        if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.dialog_notification_rationale_title)
-                    .setMessage(R.string.dialog_notification_rationale_message)
-                    .setPositiveButton(R.string.action_allow,
-                            (dialog, which) -> launcher.launch(Manifest.permission.POST_NOTIFICATIONS))
-                    .setNegativeButton(R.string.action_not_now, null)
-                    .show();
-        } else {
-            launcher.launch(Manifest.permission.POST_NOTIFICATIONS);
-        }
+        NotificationPermissionHelper.requestIfNeeded(this, notificationPermissionLauncher);
     }
 
     private void showExportFormatDialog() {
@@ -543,7 +580,12 @@ public class SettingsActivity extends BaseActivity {
             bundle.recipes.addAll(db.recipeDao().getAllRecipesList());
             bundle.mealPlans.addAll(db.mealPlanDao().getAllMealPlansList());
             bundle.groceryItems.addAll(db.groceryDao().getAllGroceryItemsList());
-            bundle.pantryItems.addAll(db.pantryDao().getAllPantryItemsList());
+            PantryStockAlerts stockAlerts = new PantryStockAlerts(this);
+            for (PantryItemEntity item : db.pantryDao().getAllPantryItemsList()) {
+                bundle.pantryItems.add(item);
+                String limit = stockAlerts.threshold(item.getId());
+                if (!limit.isEmpty()) bundle.stockThresholds.put(item, limit);
+            }
             bundle.labels.addAll(db.recipeLabelDao().getAllLabelsList());
             Map<Integer, String> labelNamesById = new HashMap<>();
             for (RecipeLabelEntity label : bundle.labels) labelNamesById.put(label.getId(), label.getName());
@@ -577,10 +619,9 @@ public class SettingsActivity extends BaseActivity {
     private void importBackup(Uri uri) {
         diskExecutor.execute(() -> {
             BackupHelper.BackupBundle bundle = BackupHelper.importFullBackup(getApplicationContext(), uri);
-            if (bundle.recipes.isEmpty() && bundle.mealPlans.isEmpty()
-                    && bundle.groceryItems.isEmpty() && bundle.pantryItems.isEmpty()
-                    && bundle.labels.isEmpty()) {
-                MediaStorageCleanupUtil.cleanupOrphanedLocalMedia(getApplicationContext());
+            // The ZIP reader rolls back its own files. Never sweep existing
+            // media or start database writes when decoding fails.
+            if (bundle.isEmpty()) {
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed()) {
                         new MaterialAlertDialogBuilder(this)
@@ -669,15 +710,27 @@ public class SettingsActivity extends BaseActivity {
 
             // Restore pantry items (avoid duplicates)
             Set<String> existingPantry = new HashSet<>();
+            Set<Integer> liveIds = new HashSet<>();
+            List<PantryItemEntity> insertedPantry = new ArrayList<>();
             for (PantryItemEntity p : db.pantryDao().getAllPantryItemsList()) {
+                liveIds.add(p.getId());
                 if (p.getName() != null) existingPantry.add(p.getName().trim().toLowerCase(Locale.ROOT));
             }
             for (PantryItemEntity p : bundle.pantryItems) {
                 String key = p.getName() != null ? p.getName().trim().toLowerCase(Locale.ROOT) : "";
                 if (!key.isEmpty() && existingPantry.add(key)) {
-                    db.pantryDao().insertPantryItem(p);
+                    p.setId((int) db.pantryDao().insertPantryItem(p));
+                    liveIds.add(p.getId());
+                    insertedPantry.add(p);
                 }
             }
+            runOnUiThread(() -> {
+                PantryStockAlerts alerts = new PantryStockAlerts(getApplicationContext());
+                alerts.removeOrphans(liveIds);
+                for (PantryItemEntity item : insertedPantry) {
+                    alerts.restore(item, bundle.stockThresholds.get(item));
+                }
+            });
 
             TodayMealWidgetProvider.sendRefreshBroadcast(getApplicationContext());
 
@@ -686,7 +739,7 @@ public class SettingsActivity extends BaseActivity {
                 if (!isFinishing() && !isDestroyed()) {
                     String msg = getResources().getQuantityString(
                             R.plurals.toast_import_summary_plurals, importedCount, importedCount, skippedDuplicates);
-                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
                 }
             });
         });

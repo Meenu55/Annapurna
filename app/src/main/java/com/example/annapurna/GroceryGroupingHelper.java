@@ -15,6 +15,7 @@ public final class GroceryGroupingHelper {
 
     public static final int SORT_DEFAULT = 0;
     public static final int SORT_AZ = 1;
+    public static final int SORT_CATEGORY = 2;
 
     /** Stored quantity text for pantry items added without a quantity. */
     public static final String PANTRY_IN_STOCK = "In Stock";
@@ -23,13 +24,13 @@ public final class GroceryGroupingHelper {
     }
 
     /**
-     * Default mode keeps the stored order. A-Z puts unpurchased items first,
-     * then compares trimmed names, newest first on ties. Input is not mutated.
+     * Default keeps stored order. A-Z and category put unpurchased items first,
+     * then sort by trimmed name within each group, newest first on ties.
      */
     public static List<GroceryItemEntity> sortGroceryItems(
             List<GroceryItemEntity> items, int sortMode) {
         List<GroceryItemEntity> sorted = items != null ? new ArrayList<>(items) : new ArrayList<>();
-        if (sortMode == SORT_AZ) {
+        if (sortMode == SORT_AZ || sortMode == SORT_CATEGORY) {
             sorted.sort((a, b) -> {
                 if (a == null && b == null) return 0;
                 if (a == null) return 1;
@@ -38,6 +39,11 @@ public final class GroceryGroupingHelper {
                 if (purchasedCmp != 0) {
                     return purchasedCmp;
                 }
+                if (sortMode == SORT_CATEGORY) {
+                    int aisleA = getAisleOrderPriority(classifyAisleCategory(a.getName()));
+                    int aisleB = getAisleOrderPriority(classifyAisleCategory(b.getName()));
+                    if (aisleA != aisleB) return Integer.compare(aisleA, aisleB);
+                }
                 String nameA = a.getName() != null ? a.getName().trim() : "";
                 String nameB = b.getName() != null ? b.getName().trim() : "";
                 int nameCmp = nameA.compareToIgnoreCase(nameB);
@@ -45,6 +51,33 @@ public final class GroceryGroupingHelper {
             });
         }
         return sorted;
+    }
+
+    // Include the heading in the diff so deleting or moving the first item
+    // rebinds its successor even if that item's contents have not changed.
+    static final class Row {
+        final GroceryItemEntity item;
+        final String heading;
+
+        Row(GroceryItemEntity item, String heading) {
+            this.item = item;
+            this.heading = heading;
+        }
+    }
+
+    static List<Row> displayRows(List<GroceryItemEntity> items, int mode) {
+        List<Row> rows = new ArrayList<>();
+        String previous = null;
+        boolean purchased = false;
+        for (GroceryItemEntity item : sortGroceryItems(items, mode)) {
+            if (item == null) continue;
+            String category = mode == SORT_CATEGORY ? classifyAisleCategory(item.getName()) : null;
+            boolean first = !Objects.equals(category, previous) || item.isPurchased() != purchased;
+            rows.add(new Row(item, first ? category : null));
+            previous = category;
+            purchased = item.isPurchased();
+        }
+        return rows;
     }
 
     public static GroceryItemEntity copyItem(GroceryItemEntity item) {

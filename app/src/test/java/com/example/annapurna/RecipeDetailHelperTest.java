@@ -129,7 +129,7 @@ public class RecipeDetailHelperTest {
                 "Chef: Mom", "Ingredients", "Instructions", "Occasion: Diwali",
                 "Secret tip", "Notes", "Shared from Annapurna");
         String text = RecipeDetailHelper.buildPlainTextShare(
-                fullRecipe(), labels, Arrays.asList("1 cup dal", "2 tomatoes"));
+                fullRecipe(), labels, Arrays.asList("1 cup dal", "2 tomatoes"), true);
 
         assertEquals("*Dal Tadka*\n"
                 + "Chef: Mom\n\n"
@@ -153,8 +153,62 @@ public class RecipeDetailHelperTest {
                 "Chef: Mom", "Ingredients", "Instructions", null,
                 "Secret tip", "Notes", "Footer");
         String text = RecipeDetailHelper.buildPlainTextShare(
-                recipe, labels, Collections.emptyList());
+                recipe, labels, Collections.emptyList(), true);
         assertEquals("*Poha*\nChef: Mom\n\nFooter", text);
+    }
+
+    @Test
+    public void buildPlainTextShare_omitsSourceLinkWhenDisabled() {
+        RecipeDetailHelper.ShareLabels labels = new RecipeDetailHelper.ShareLabels(
+                "Chef: Mom", "Ingredients", "Instructions", null,
+                "Secret tip", "Notes", "Footer");
+
+        String text = RecipeDetailHelper.buildPlainTextShare(
+                fullRecipe(), labels, Collections.emptyList(), false);
+
+        assertFalse(text.contains("Video / Link:"));
+        assertFalse(text.contains("https://example.com/dal"));
+        assertTrue(text.contains("*Dal Tadka*"));
+        assertTrue(text.contains("*Instructions:*"));
+        assertTrue(text.contains("Boil.\nTemper."));
+        assertTrue(text.contains("Secret tip: Ghee last"));
+        assertTrue(text.contains("Notes: Soak overnight"));
+        assertTrue(text.endsWith("Footer"));
+    }
+
+    @Test
+    public void buildPlainTextShare_omitsSourceLinkWhenUnavailable() {
+        RecipeEntity recipe = new RecipeEntity("Poha", "Mom", "Breakfast", "");
+        RecipeDetailHelper.ShareLabels labels = new RecipeDetailHelper.ShareLabels(
+                "Chef: Mom", "Ingredients", "Instructions", null,
+                "Secret tip", "Notes", "Footer");
+
+        String text = RecipeDetailHelper.buildPlainTextShare(
+                recipe, labels, Collections.emptyList(), true);
+
+        assertFalse(text.contains("Video / Link:"));
+        assertEquals("*Poha*\nChef: Mom\n\nFooter", text);
+    }
+
+    @Test
+    public void buildPlainTextShare_omitsLocalMediaUrisWhenEnabled() {
+        RecipeEntity recipe = new RecipeEntity(
+                "Local Video Recipe", "Mom", "Breakfast",
+                "content://com.example.provider/video/123");
+        RecipeDetailHelper.ShareLabels labels = new RecipeDetailHelper.ShareLabels(
+                "Chef: Mom", "Ingredients", "Instructions", null,
+                "Secret tip", "Notes", "Footer");
+
+        String contentUriText = RecipeDetailHelper.buildPlainTextShare(
+                recipe, labels, Collections.emptyList(), true);
+        assertFalse(contentUriText.contains("Video / Link:"));
+        assertFalse(contentUriText.contains("content://"));
+
+        recipe.setVideoPath("file:///storage/emulated/0/Movies/recipe.mp4");
+        String fileUriText = RecipeDetailHelper.buildPlainTextShare(
+                recipe, labels, Collections.emptyList(), true);
+        assertFalse(fileUriText.contains("Video / Link:"));
+        assertFalse(fileUriText.contains("file://"));
     }
 
     @Test

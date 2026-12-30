@@ -82,6 +82,21 @@ public final class RecipePrintHelper {
         printHtml(activity, html, jobName);
     }
 
+    public static String buildMonochromePrintableHtml(RecipeEntity recipe, int servings) {
+        String base = buildPrintableHtml(recipe, servings);
+        return base.replace("color:#1c1b1f;", "color:#000000;")
+                .replace("color:#555;", "color:#000000;")
+                .replace("color:#8a3b00;", "color:#000000;")
+                .replace("border-bottom:1px solid #ddd;", "border-bottom:1px solid #000;");
+    }
+
+    public static void printMonochromeRecipe(Activity activity, RecipeEntity recipe, int servings) {
+        if (activity == null || recipe == null) return;
+        String html = buildMonochromePrintableHtml(recipe, servings);
+        String jobName = nonEmpty(recipe.getName(), "Annapurna_Recipe") + "_Mono";
+        printHtml(activity, html, jobName);
+    }
+
     public static void printHtml(Activity activity, String html, String jobName) {
         if (activity == null || html == null || html.trim().isEmpty()) return;
         PrintManager printManager = (PrintManager) activity.getSystemService(Activity.PRINT_SERVICE);

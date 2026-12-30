@@ -26,16 +26,45 @@ public final class GroceryToolsDialogHelper {
     }
 
     public static void showMenu(Context context, List<GroceryItemEntity> items) {
+        showMenu(context, items, null);
+    }
+
+    public static void showMenu(Context context, List<GroceryItemEntity> items, Runnable onScanBill) {
         if (context == null) return;
-        CharSequence[] options = new CharSequence[] {
-                context.getString(R.string.grocery_tools_opt_split_shop),
-                context.getString(R.string.grocery_tools_opt_bulk_calc)
-        };
+        List<CharSequence> optionsList = new ArrayList<>();
+        optionsList.add(context.getString(R.string.grocery_tools_opt_split_shop));
+        optionsList.add(context.getString(R.string.grocery_tools_opt_bulk_calc));
+        optionsList.add(context.getString(R.string.grocery_tools_opt_export_csv));
+        optionsList.add(context.getString(R.string.smart_opt_nl_command));
+        optionsList.add(context.getString(R.string.smart_lab_title));
+        optionsList.add(context.getString(R.string.gym_hub_title));
+        if (onScanBill != null) {
+            optionsList.add(context.getString(R.string.action_import_from_bill));
+        }
+        CharSequence[] options = optionsList.toArray(new CharSequence[0]);
         new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.grocery_tools_title)
                 .setItems(options, (d, which) -> {
-                    if (which == 0) showSplitByShopDialog(context, items);
-                    else showBulkCalculatorDialog(context);
+                    if (which == 0) {
+                        showSplitByShopDialog(context, items);
+                    } else if (which == 1) {
+                        showBulkCalculatorDialog(context);
+                    } else if (which == 2) {
+                        String csv = CookingCraftAndPantryUtil.toGroceryCsv(items);
+                        Intent share = new Intent(Intent.ACTION_SEND);
+                        share.setType("text/csv");
+                        share.putExtra(Intent.EXTRA_TEXT, csv);
+                        context.startActivity(Intent.createChooser(
+                                share, context.getString(R.string.grocery_tools_opt_export_csv)));
+                    } else if (which == 3) {
+                        SmartIntelligenceDialogHelper.showNaturalCommandDialog(context);
+                    } else if (which == 4) {
+                        SmartLabDialogHelper.showGrocerySmartMenu(context);
+                    } else if (which == 5) {
+                        GymCompanionDialogHelper.showGroceryGymMenu(context);
+                    } else if (which == 6 && onScanBill != null) {
+                        onScanBill.run();
+                    }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();

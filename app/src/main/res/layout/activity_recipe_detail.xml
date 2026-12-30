@@ -27,6 +27,22 @@
             android:src="@drawable/ic_back"
             app:tint="?attr/kitchenTextMain" />
 
+        <TextView
+            android:id="@+id/txtTopBarRecipeTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:layout_marginHorizontal="8dp"
+            android:layout_toStartOf="@id/btnDetailFavorite"
+            android:layout_toEndOf="@id/btnBack"
+            android:alpha="0"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-bold"
+            android:maxLines="1"
+            android:textColor="?attr/kitchenTextMain"
+            android:textSize="17sp"
+            tools:text="Shahi Paneer" />
+
         <ImageButton
             android:id="@+id/btnDetailFavorite"
             android:layout_width="48dp"
@@ -68,6 +84,7 @@
         android:id="@+id/scrollDetailContent"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_above="@id/layoutStickyActionBar"
         android:layout_below="@id/topBar">
 
         <LinearLayout
@@ -100,6 +117,22 @@
                         android:contentDescription="@string/desc_recipe_hero"
                         android:scaleType="centerCrop"
                         android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/txtHeroSourceBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="top|start"
+                        android:layout_margin="12dp"
+                        android:background="#B3000000"
+                        android:fontFamily="sans-serif-medium"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
+                        android:textColor="@color/white"
+                        android:textSize="11sp"
+                        android:visibility="gone"
+                        tools:text="YouTube"
+                        tools:visibility="visible" />
 
                     <!-- Play Overlay for YouTube / Instagram Video Recipes -->
                     <LinearLayout
@@ -371,6 +404,29 @@
                             android:layout_marginTop="10dp"
                             android:visibility="gone" />
 
+                        <TextView
+                            android:id="@+id/txtNutritionExpandHint"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/detail_nutrition_expand_hint"
+                            android:textColor="?attr/kitchenAccent"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/txtNutritionBreakdownTable"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_pill"
+                            android:backgroundTint="?attr/kitchenSurfaceTonal"
+                            android:lineSpacingExtra="3dp"
+                            android:padding="10dp"
+                            android:textColor="?attr/kitchenTextMain"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -640,6 +696,39 @@
                     android:text="@string/label_ingredients_checklist"
                     android:textColor="?attr/kitchenTextMain"
                     android:textSize="18sp" />
+
+                <LinearLayout
+                    android:id="@+id/layoutIngredientsProgress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/pbIngredientsProgress"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="10dp"
+                        android:layout_weight="1"
+                        android:max="100"
+                        android:progress="0"
+                        app:indicatorColor="?attr/kitchenPrimary"
+                        app:trackColor="?attr/kitchenPrimaryContainer"
+                        app:trackCornerRadius="4dp"
+                        app:trackThickness="6dp" />
+
+                    <TextView
+                        android:id="@+id/txtIngredientsProgress"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="?attr/kitchenTextSecondary"
+                        android:textSize="11sp"
+                        tools:text="3 of 8 gathered" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -928,6 +1017,45 @@
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <!-- Sticky Bottom Primary Action Bar -->
+    <LinearLayout
+        android:id="@+id/layoutStickyActionBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:background="?attr/kitchenSurface"
+        android:elevation="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStickyCookNow"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:text="@string/detail_sticky_cook_now"
+            android:textColor="@color/white"
+            app:backgroundTint="?attr/kitchenPrimary"
+            app:cornerRadius="12dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStickyAddGrocery"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:text="@string/action_grocery"
+            android:textColor="?attr/kitchenOnPrimaryContainer"
+            app:backgroundTint="?attr/kitchenPrimaryContainer"
+            app:cornerRadius="12dp" />
+    </LinearLayout>
 
     <include
         android:id="@+id/cookingMode"
